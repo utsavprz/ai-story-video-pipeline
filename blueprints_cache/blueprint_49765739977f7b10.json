@@ -1,0 +1,61 @@
+{
+  "world_theme": "Health and Wellness",
+  "visual_identity": "Soothing and calming visuals, featuring warm colors and cozy settings",
+  "art_style": "Minimalistic and clean with a focus on comfort and relaxation",
+  "scene_archetypes": [
+    "Cozy bedroom at night",
+    "Warm kitchen with soft lighting",
+    "Gentle sunrise through a window",
+    "Close-up of a warm cup of milk",
+    "Elderly person relaxing in a chair",
+    "Stairs with a soft glow",
+    "Calm park during early morning",
+    "Gentle yoga practice at dawn",
+    "Quiet living room with soft blankets",
+    "Elderly couple enjoying a peaceful moment",
+    "Serene nature scene with soft sounds",
+    "Comfortable bed with inviting pillows",
+    "Gentle rain outside a window",
+    "Simple kitchen table set for a quiet meal"
+  ],
+  "viewpoints": [
+    "Over-the-shoulder view of pouring a drink",
+    "Close-up of hands holding a warm cup",
+    "Wide shot of a peaceful bedroom",
+    "Side view of a person sipping slowly",
+    "Top-down view of a cozy kitchen table",
+    "Close-up of an elderly person's face reflecting calmness",
+    "Panoramic view of a serene garden",
+    "Intimate shot of a couple sharing a moment"
+  ],
+  "location_identity_tokens": [
+    "Cozy home",
+    "Serene bedroom",
+    "Warm kitchen",
+    "Peaceful garden",
+    "Gentle park",
+    "Tranquil living room",
+    "Calm nature",
+    "Comfortable chair",
+    "Softly lit space",
+    "Inviting atmosphere",
+    "Relaxing environment",
+    "Nurturing surroundings",
+    "Restful setting",
+    "Quiet retreat"
+  ],
+  "avoid": [
+    "Busy urban environments",
+    "Harsh lighting",
+    "Crowded spaces",
+    "Fast-paced scenes",
+    "Overly complex visuals",
+    "Distractions or clutter",
+    "Negative imagery",
+    "Loud colors or patterns"
+  ],
+  "substitutions": {
+    "maps_cartography": [],
+    "names_people_meta": []
+  }
+}

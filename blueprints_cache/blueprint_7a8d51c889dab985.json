@@ -1,0 +1,89 @@
+{
+  "world_theme": "Ancient Civilizations and Their Erasure",
+  "visual_identity": "A blend of ancient ruins, advanced technology, and natural landscapes, highlighting the contrast between past and present.",
+  "art_style": "Realistic with a touch of surrealism, emphasizing the mystery of lost civilizations and their advanced technologies.",
+  "scene_archetypes": [
+    "Desert excavation revealing ancient chambers",
+    "Underwater ruins with submerged structures",
+    "Mountainous landscapes with spiraled city layouts",
+    "Ancient stone circles aligned with celestial events",
+    "Archaeological digs uncovering composite tools",
+    "Genetic labs analyzing ancient DNA",
+    "Satellite imagery of buried city grids",
+    "Volcanic eruptions impacting ancient sites",
+    "Coastal regions with submerged harbors",
+    "Urban areas redesigned based on ancient principles",
+    "Geological surveys revealing abrupt climate shifts",
+    "Caverns with preserved artifacts",
+    "Ancient markers resonating with environmental changes",
+    "Geneticists mapping ancient gene clusters",
+    "Astronomers studying celestial alignments",
+    "Oceanographers exploring submerged landscapes",
+    "Colonial archives revealing suppressed discoveries",
+    "Modern cities reflecting ancient designs",
+    "Global coordination in response to environmental changes"
+  ],
+  "viewpoints": [
+    "Aerial view of ancient ruins",
+    "Close-up of intricate carvings on artifacts",
+    "Underwater perspective of submerged structures",
+    "Ground level view of archaeological digs",
+    "Satellite perspective of city layouts",
+    "Microscopic view of genetic material",
+    "Wide-angle view of desert landscapes",
+    "Inside a laboratory analyzing ancient tools",
+    "Perspective from within a sealed chamber",
+    "Historical reenactments of ancient construction",
+    "Time-lapse of urban development",
+    "Seismic monitoring equipment in action",
+    "Visualizations of genetic data",
+    "Astronomical software displaying ancient skies",
+    "Cultural festivals celebrating ancient heritage",
+    "Interviews with researchers discussing findings",
+    "Virtual reality experiences of ancient civilizations",
+    "Documentary-style narration of discoveries",
+    "Artistic interpretations of lost worlds"
+  ],
+  "location_identity_tokens": [
+    "Sahara Desert",
+    "Andes Mountains",
+    "Gobi Desert",
+    "North Atlantic Ocean",
+    "Himalayas",
+    "Altai Mountains",
+    "Indus Valley",
+    "Egyptian Pyramids",
+    "British Isles",
+    "Peruvian Highlands",
+    "Central Asia",
+    "Mediterranean Sea",
+    "Indian Ocean",
+    "North African deserts",
+    "Siberian tundra",
+    "Pacific Islands",
+    "Colonial archaeological sites",
+    "Underground tunnels",
+    "Submerged city grids"
+  ],
+  "avoid": [
+    "Modern landmarks that distract from the ancient theme",
+    "Text or maps in visuals",
+    "Repetitive imagery of the same site",
+    "Overly stylized or abstract representations",
+    "Scenes depicting contemporary urban life unrelated to the theme"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Ancient star maps",
+      "Geometric patterns in nature",
+      "Celestial alignments",
+      "Archaeological site layouts"
+    ],
+    "names_people_meta": [
+      "Ethan Brooks (host)",
+      "Ancient civilizations (generic references)",
+      "Research teams (generic references)",
+      "Geneticists, archaeologists, oceanographers (generic references)"
+    ]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "world_theme": "Gentle Nighttime Nourishment",
+  "visual_identity": "Calm, soothing colors with soft lighting",
+  "art_style": "Minimalist and serene illustrations",
+  "scene_archetypes": [
+    "Cozy bedroom with soft lighting",
+    "Close-up of a warm drink being prepared",
+    "Elderly person sipping a drink peacefully",
+    "Gentle night sky with stars",
+    "A quiet kitchen with calming colors",
+    "A serene garden at dusk",
+    "An inviting armchair with a book",
+    "Calm nature scenes reflecting tranquility",
+    "A warm hearth with a glowing fire",
+    "A peaceful bedside table with a glass of water",
+    "A soft blanket draped over a chair",
+    "Gentle waves on a quiet beach",
+    "A tranquil park at sunset",
+    "A peaceful bedroom with a window view",
+    "A soft pillow and cozy bed",
+    "A calming tea set on a table",
+    "A soothing bath with candles",
+    "A quiet street illuminated by soft lamps"
+  ],
+  "viewpoints": [
+    "Overhead view of a cozy bedroom",
+    "Close-up of hands preparing a drink",
+    "Side view of a person enjoying a drink",
+    "Wide shot of a peaceful garden",
+    "Intimate view of a book on a bedside table",
+    "Perspective from a window looking outside",
+    "View of a serene park from a bench",
+    "Close-up of a warm drink being stirred",
+    "View of a person relaxing in an armchair",
+    "Perspective of a person looking at the night sky",
+    "Close-up of a soft blanket",
+    "View from the floor looking up at a cozy room",
+    "Wide shot of a calming kitchen",
+    "Side view of a person preparing for bed"
+  ],
+  "location_identity_tokens": [
+    "Cozy bedroom",
+    "Serene kitchen",
+    "Tranquil garden",
+    "Calm park",
+    "Peaceful living room",
+    "Quiet street",
+    "Inviting armchair",
+    "Softly lit space",
+    "Gentle nature",
+    "Warm hearth",
+    "Soothing bath",
+    "Comfortable bed",
+    "Relaxing atmosphere",
+    "Nighttime serenity",
+    "Calm evening routine",
+    "Peaceful ambiance",
+    "Gentle light",
+    "Warm colors",
+    "Comforting surroundings"
+  ],
+  "avoid": [
+    "Harsh lighting",
+    "Busy, chaotic scenes",
+    "Text or maps",
+    "Crowded environments",
+    "Loud colors",
+    "Fast-paced visuals",
+    "Negative imagery",
+    "Overly complex scenes",
+    "Distractions",
+    "Stressful settings"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Imagery of calming landscapes",
+      "Illustrations of peaceful environments"
+    ],
+    "names_people_meta": [
+      "Gentle elder",
+      "Caring companion",
+      "Nurturing figure",
+      "Supportive friend"
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "world_theme": "Ancient Tartaria and its Mystique",
+  "visual_identity": "Mysterious and atmospheric, blending historical aesthetics with a sense of wonder and intrigue.",
+  "art_style": "Surreal realism with a touch of fantasy, emphasizing intricate details and rich textures.",
+  "scene_archetypes": [
+    "Ancient maps being unfurled in dimly lit libraries",
+    "Expansive steppes with nomadic tribes in the distance",
+    "Intricate architectural remnants of forgotten civilizations",
+    "Foggy mountain ranges with hidden valleys",
+    "Bustling trade routes with diverse cultures interacting",
+    "Ruins of grand structures overgrown with nature",
+    "Caves and underground chambers filled with artifacts",
+    "Vast deserts with mirages of ancient cities",
+    "Frozen landscapes revealing remnants of past cultures",
+    "Lush valleys with ancient agricultural practices",
+    "Mystical forests with hidden pathways",
+    "Rivers winding through historical landscapes",
+    "Cossacks on horseback traversing rugged terrains",
+    "Nomadic tents set against starry night skies",
+    "Cultural festivals showcasing traditional practices"
+  ],
+  "viewpoints": [
+    "Wide aerial shots capturing the vastness of the landscapes",
+    "Close-ups of intricate architectural details",
+    "Ground-level perspectives of nomadic life",
+    "Panoramic views of ancient ruins",
+    "Intimate shots of artifacts being handled",
+    "Dramatic angles of mountains and valleys",
+    "Time-lapse sequences of changing landscapes",
+    "Underwater views revealing submerged artifacts",
+    "Nighttime scenes illuminated by moonlight",
+    "Cinematic transitions between different regions",
+    "Slow-motion captures of cultural dances and rituals"
+  ],
+  "location_identity_tokens": [
+    "Siberian steppes",
+    "Mongolian grasslands",
+    "Central Asian deserts",
+    "Ancient Silk Road trading posts",
+    "Ruins of Samarkand",
+    "Moscow's historical architecture",
+    "Remote mountain ranges",
+    "Caves in the Altai Mountains",
+    "Rivers of the Ural region",
+    "Forests of the Russian Far East",
+    "Nomadic encampments",
+    "Historic caravanserais",
+    "Cultural crossroads of ancient empires",
+    "Archaeological dig sites"
+  ],
+  "avoid": [
+    "Modern urban skylines",
+    "Contemporary landmarks",
+    "Text-based props or visible symbols",
+    "Overly commercialized tourist areas",
+    "Futuristic technology",
+    "Clear modern vehicles",
+    "Modern clothing styles",
+    "Any imagery that suggests a definitive conclusion about Tartaria"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Artistic representations of ancient maps with stylized borders",
+      "Imagery of explorers studying maps under candlelight",
+      "Illustrative depictions of cartographers at work",
+      "Abstract representations of geographical concepts"
+    ],
+    "names_people_meta": [
+      "Generic historical figures in period-appropriate attire",
+      "Silhouettes of explorers and nomadic tribes",
+      "Representations of diverse cultural groups without specific names",
+      "Symbolic figures representing knowledge and exploration"
+    ]
+  }
+}

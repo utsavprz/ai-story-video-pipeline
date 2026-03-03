@@ -1,0 +1,86 @@
+{
+  "world_theme": "Mythical Dragons Across Cultures",
+  "visual_identity": "A blend of ancient and modern aesthetics, incorporating elements from various cultures to represent the diverse depictions of dragons.",
+  "art_style": "A mix of realistic and stylized illustrations, with vibrant colors and intricate details reflecting the cultural significance of dragons.",
+  "scene_archetypes": [
+    "Serpent at the River Bend",
+    "Nightly Duel in Egypt",
+    "Storm God and the Snake in Anatolia",
+    "Canaan’s Seven-Headed Opponent",
+    "Victory in Israel",
+    "Persia's Plague-Bearing Dragon",
+    "Serpent at the Oracle’s Birth",
+    "Spring Wind and the Awakening Dragon",
+    "Perseus and the Sea Monster",
+    "Jason and the Colchian Serpent",
+    "The Bear and the Golden Fleece",
+    "River Shrines and Dragon Boats",
+    "Naga Lights over Thailand",
+    "Dragon in the Clouds",
+    "Watcher at the Threshold",
+    "Dragon Hill’s Bare Earth",
+    "Listening for the Roar",
+    "Dragons in Games and Stories"
+  ],
+  "viewpoints": [
+    "Aerial view of river shrines",
+    "Close-up of dragon carvings",
+    "Perspective of a dragon boat race",
+    "Inside a temple with naga imagery",
+    "View of a battle between gods and serpents",
+    "Landscape of the Uffington White Horse",
+    "Scene of a dragon festival",
+    "A dragon emerging from water",
+    "A hero facing a dragon",
+    "An oracle delivering prophecies",
+    "A dragon in the clouds",
+    "A historical reenactment of dragon slaying",
+    "A marketplace during a dragon festival",
+    "A dragon guarding a treasure"
+  ],
+  "location_identity_tokens": [
+    "Ancient Egypt",
+    "Anatolia",
+    "Canaan",
+    "Indus Valley",
+    "Southeast Asia",
+    "Persia",
+    "Greece",
+    "East Asia",
+    "Thailand",
+    "England",
+    "Java",
+    "Mediterranean",
+    "Black Sea",
+    "Himalayas",
+    "Mekong River",
+    "Delphi",
+    "Komodo Islands",
+    "Silene",
+    "Uffington"
+  ],
+  "avoid": [
+    "Repetitive landmarks",
+    "Modern cityscapes",
+    "Text or maps in visuals",
+    "Overly fantastical depictions that stray from cultural accuracy"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Cultural symbols representing the regions discussed",
+      "Illustrated timelines of dragon myths"
+    ],
+    "names_people_meta": [
+      "Ethan Brooks",
+      "Ra",
+      "Tarhunt",
+      "Baal",
+      "Leviathan",
+      "Azhi Dahaka",
+      "Apollo",
+      "Cadmus",
+      "Heracles",
+      "George"
+    ]
+  }
+}

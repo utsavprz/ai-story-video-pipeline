@@ -1,0 +1,83 @@
+{
+  "world_theme": "Ancient Rome during the reign of Augustus",
+  "visual_identity": "Rich, historical, and vibrant visuals showcasing the grandeur of Roman architecture and culture",
+  "art_style": "Classical realism with detailed depictions of Roman life, architecture, and landscapes",
+  "scene_archetypes": [
+    "The Forum bustling with citizens",
+    "Public games in the Circus Maximus",
+    "The construction of the Ara Pacis",
+    "Military camps along the frontier",
+    "Marketplaces filled with vendors",
+    "The Senate in session",
+    "Religious ceremonies at temples",
+    "The triumphal procession of Augustus",
+    "Life in insulae and domus",
+    "Gladiatorial games in the amphitheater",
+    "Public baths as social hubs",
+    "Trade ships in the Mediterranean",
+    "Agricultural scenes in the provinces",
+    "Diplomatic meetings with tribal leaders",
+    "Education in Roman schools",
+    "Cultural gatherings in public spaces",
+    "Artisans crafting goods",
+    "Family life in Roman households"
+  ],
+  "viewpoints": [
+    "Aerial view of Rome",
+    "Street-level perspective in the Forum",
+    "Inside a Roman home",
+    "View from the Senate chamber",
+    "Perspective of a soldier on the frontier",
+    "Inside a bustling marketplace",
+    "From the stands of the Circus Maximus",
+    "At the altar during religious ceremonies",
+    "In a classroom with students",
+    "From the deck of a merchant ship",
+    "A view of the Ara Pacis",
+    "Inside a gladiatorial arena",
+    "At a public bathhouse",
+    "In a garden of a wealthy domus"
+  ],
+  "location_identity_tokens": [
+    "The Forum of Augustus",
+    "Circus Maximus",
+    "Mausoleum of Augustus",
+    "The Palatine Hill",
+    "The Tiber River",
+    "The Senate House",
+    "The Temple of Mars Ultor",
+    "Via Appia",
+    "The Baths of Agrippa",
+    "The Arch of Augustus",
+    "The Library of Pollio",
+    "The Temple of Apollo",
+    "The Ara Pacis",
+    "The Via Flaminia",
+    "The port of Ostia",
+    "The provinces of Hispania",
+    "The provinces of Gaul",
+    "The Rhine and Danube frontiers",
+    "The city of Alexandria"
+  ],
+  "avoid": [
+    "Modern elements or anachronisms",
+    "Text or written maps in visuals",
+    "Overly fantastical interpretations of Roman life",
+    "Repetitive landmarks in different scenes",
+    "Depictions of non-Roman cultures in Roman contexts"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Illustrative maps of trade routes",
+      "Artistic representations of Roman provinces",
+      "Cultural maps showing the spread of Roman influence"
+    ],
+    "names_people_meta": [
+      "Augustus as 'Princeps' or 'Divi Filius'",
+      "Livia as 'Augusta'",
+      "Tiberius as 'Imperator'",
+      "Agrippa as 'General'",
+      "Cleopatra as 'Queen of Egypt'"
+    ]
+  }
+}

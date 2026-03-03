@@ -1,0 +1,143 @@
+{
+  "1": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "2": {
+    "inputs": {
+      "samples": [
+        "12",
+        0
+      ],
+      "vae": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "3": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "4": {
+    "inputs": {
+      "width": 1024,
+      "height": 576,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "EmptySD3LatentImage"
+    }
+  },
+  "5": {
+    "inputs": {
+      "text": " ",
+      "clip": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Negative Prompt)"
+    }
+  },
+  "7": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "8": {
+    "inputs": {
+      "shift": 3.1000000000000005,
+      "model": [
+        "13",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "ModelSamplingAuraFlow"
+    }
+  },
+  "9": {
+    "inputs": {
+      "text": " A vast landscape shows a diverse group of Mongol warriors on horseback, led by a fierce Genghis Khan, as they survey the expansive territory of their burgeoning empire in the early 13th century., Create visuals in the aesthetic of a forgotten ancient supercivilization often linked to the Tartaria conspiracy. Emphasize grand, abandoned architecture — massive star-fort layouts, impossible structures carved with extreme symmetry, cathedral-like towers stretching into fog, and cities half-buried under ice, earth, or time. Blend historical realism with speculative myth: atmospheric ruins glowing with dormant energy, melted stone forms hinting at lost technology, and landscapes where past and alternate timelines overlap. The world should feel both majestic and suppressed — as if revealing a truth deliberately erased from history. Use soft, diffused lighting with misty horizons, cold sunlight, and subtle luminous reflections. Color palette centered on aged stone neutrals, muted gold, cold blues, and pale silver haze. Textures should resemble weathered marble, crystalline frost, oxidized metal, and ancient polished surfaces. Avoid all text, writing, symbols, or markings — rely solely on mood, atmosphere, and architectural storytelling. Overall tone should be mysterious, cinematic, contemplative, and slightly surreal — ideal for a hypnotic Tartaria conspiracy sleep story.\n",
+      "clip": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Positive Prompt)"
+    }
+  },
+  "12": {
+    "inputs": {
+      "seed": 444271531251258,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "8",
+        0
+      ],
+      "positive": [
+        "9",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "13": {
+    "inputs": {
+      "model_name": "svdq-int4_r32-qwen-image.safetensors",
+      "cpu_offload": "auto",
+      "num_blocks_on_gpu": 1,
+      "use_pin_memory": "disable"
+    },
+    "class_type": "NunchakuQwenImageDiTLoader",
+    "_meta": {
+      "title": "Nunchaku Qwen-Image DiT Loader"
+    }
+  }
+}

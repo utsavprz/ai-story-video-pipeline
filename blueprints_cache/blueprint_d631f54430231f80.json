@@ -1,0 +1,75 @@
+{
+  "world_theme": "Ancient Civilizations and Suppressed Knowledge",
+  "visual_identity": "Mysterious, atmospheric landscapes with hidden artifacts and geometric patterns",
+  "art_style": "Realistic with a touch of surrealism, emphasizing ancient technology and natural beauty",
+  "scene_archetypes": [
+    "Desert excavation sites",
+    "Underwater ruins",
+    "Mountain surveys",
+    "Sealed chambers",
+    "Geometric patterns in nature",
+    "Ancient stone circles",
+    "Submerged causeways",
+    "Cavern explorations",
+    "High-tech laboratory analyses",
+    "Remote archaeological digs",
+    "Celestial alignments",
+    "Natural formations resembling artifacts",
+    "Ancient cities beneath sand",
+    "Hidden vaults in mountains"
+  ],
+  "viewpoints": [
+    "Aerial views of excavation sites",
+    "Underwater perspectives of submerged ruins",
+    "Close-ups of artifacts and geometric patterns",
+    "Wide shots of mountain ranges",
+    "Interior views of sealed chambers",
+    "Ground-level shots of desert landscapes",
+    "High-tech imaging equipment in action",
+    "Satellite imagery of ancient sites",
+    "Night sky views with constellations",
+    "Timelapse of geological changes",
+    "Fieldwork with researchers",
+    "Cave explorations with natural light",
+    "Laboratory settings with advanced technology"
+  ],
+  "location_identity_tokens": [
+    "Rub' al Khali",
+    "Clarion-Clipperton Zone",
+    "Altai Mountains",
+    "Eastern Turkey",
+    "Sahara Desert",
+    "Northern Canada",
+    "Andes Mountains",
+    "Himalayas",
+    "Kalahari Desert",
+    "Amazon River basin",
+    "Pacific Ocean",
+    "Greenland",
+    "Antarctica",
+    "Western Australia"
+  ],
+  "avoid": [
+    "Modern urban landscapes",
+    "Recognizable contemporary landmarks",
+    "Text or labels in visuals",
+    "Obvious tourist destinations",
+    "Overly dramatic or fictional elements"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Geometric patterns",
+      "Celestial alignments",
+      "Topographical features",
+      "Satellite imagery",
+      "Natural formations"
+    ],
+    "names_people_meta": [
+      "Ancient civilizations",
+      "Lost cultures",
+      "Mysterious builders",
+      "Prehistoric societies",
+      "Unknown architects"
+    ]
+  }
+}

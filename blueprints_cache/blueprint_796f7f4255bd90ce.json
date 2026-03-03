@@ -1,0 +1,86 @@
+{
+  "world_theme": "Celestial Exploration and Mysteries of the Moon",
+  "visual_identity": "A serene and ethereal representation of the moon, highlighting its surface features and celestial surroundings.",
+  "art_style": "Realistic and detailed, with a focus on capturing the textures of the lunar surface and the vastness of space.",
+  "scene_archetypes": [
+    "Lunar surface with craters and maria",
+    "Astronauts conducting experiments on the moon",
+    "Lunar lander exploring the surface",
+    "Seismic instruments recording moonquakes",
+    "Ancient civilizations observing the moon",
+    "Lunar phases and their influence on Earth",
+    "Meteorite impacts creating new craters",
+    "Lunar poles with ice deposits",
+    "Transient lunar phenomena in action",
+    "Astronomers studying the moon through telescopes",
+    "Lunar dust storms and regolith movement",
+    "The far side of the moon with rugged terrain",
+    "Lunar volcanic features and geological activity",
+    "The moon's orbit around Earth",
+    "Lunar eclipses and their effects",
+    "The moon's gravitational influence on tides",
+    "Comparative views of the near and far sides of the moon",
+    "Lunar meteorites found on Earth"
+  ],
+  "viewpoints": [
+    "First-person perspective from an astronaut on the moon",
+    "Wide-angle view of the moon rising over Earth",
+    "Close-up of lunar surface textures",
+    "Aerial view of the moon's craters",
+    "Perspective from a lunar orbiter observing the surface",
+    "Side-by-side comparison of the near and far sides",
+    "Time-lapse of lunar phases",
+    "Night sky filled with stars and the moon",
+    "View of Earth from the lunar surface",
+    "Close-up of transient lunar phenomena",
+    "Seismic data visualization on the moon",
+    "Perspective of ancient astronomers observing the moon",
+    "Visual representation of the moon's drift from Earth",
+    "A view of lunar ice deposits in shadowed craters",
+    "Illustration of the moon's geological layers"
+  ],
+  "location_identity_tokens": [
+    "Lunar maria",
+    "Craters and highlands",
+    "Apollo landing sites",
+    "Lunar poles",
+    "Oceanus Procellarum",
+    "Mare Imbrium",
+    "South Pole–Aitken Basin",
+    "Aristarchus Crater",
+    "Lunar regolith",
+    "Transient lunar phenomena hotspots",
+    "Lunar highlands",
+    "Volcanic plains",
+    "Mare Serenitatis",
+    "Lunar surface dust",
+    "Cold traps at the poles",
+    "Impact basins",
+    "Lunar meteorite locations on Earth",
+    "Seismometer sites"
+  ],
+  "avoid": [
+    "Text or labels in visuals",
+    "Repeated landmarks or scenes",
+    "Overly stylized or abstract representations",
+    "Modern human structures on the moon",
+    "Cluttered compositions that detract from the moon's features",
+    "Scenes depicting fictional elements or myths"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Lunar surface topography",
+      "Seismic activity maps",
+      "Lunar geological features",
+      "Orbital paths of lunar missions"
+    ],
+    "names_people_meta": [
+      "Ancient astronomers",
+      "Apollo astronauts",
+      "Lunar scientists",
+      "Mythical lunar deities",
+      "Modern astronomers",
+      "Lunar mission engineers"
+    ]
+  }
+}

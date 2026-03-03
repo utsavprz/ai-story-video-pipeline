@@ -1,0 +1,68 @@
+{
+  "world_theme": "Historical and Environmental Exploration",
+  "visual_identity": "A blend of ancient and modern imagery, showcasing the evolution of Earth and humanity's response to environmental changes.",
+  "art_style": "Realistic with elements of surrealism, emphasizing the contrast between past and present.",
+  "scene_archetypes": [
+    "Ancient civilizations adapting to environmental changes",
+    "Modern scientific research in laboratories",
+    "Dramatic volcanic eruptions and their aftermath",
+    "Exploration of ice cores and geological formations",
+    "Cultural depictions of myths related to natural disasters",
+    "Satellite imagery of Earth’s magnetic field changes",
+    "Historical reenactments of survival strategies",
+    "Urban landscapes showcasing climate resilience",
+    "Fossil excavation sites revealing extinction events",
+    "Interdisciplinary teams collaborating on environmental studies",
+    "Natural disasters impacting human settlements",
+    "Technological advancements in monitoring Earth's changes",
+    "Public engagement in scientific discourse",
+    "Historical records and artifacts depicting ancient knowledge"
+  ],
+  "viewpoints": [
+    "First-person perspective of ancient survivors",
+    "Third-person view of scientists in the field",
+    "Aerial views of changing landscapes",
+    "Close-ups of geological samples and fossils",
+    "Wide shots of urban areas adapting to climate change",
+    "Intimate portraits of researchers and their subjects",
+    "Historical perspectives through ancient texts",
+    "Visual timelines of Earth's geological history",
+    "Cinematic reenactments of catastrophic events",
+    "Interactive displays of environmental data"
+  ],
+  "location_identity_tokens": [
+    "Antarctic ice cores",
+    "Ancient Mesopotamia",
+    "The Amazon rainforest",
+    "The Arctic tundra",
+    "The Mid-Atlantic Ridge",
+    "Greenland's glaciers",
+    "Siberian volcanic regions",
+    "The Great Barrier Reef",
+    "The Fertile Crescent",
+    "Urban centers facing climate challenges",
+    "Caves with ancient artifacts",
+    "Historical battlefields",
+    "Remote research stations",
+    "Coastal cities adapting to sea-level rise"
+  ],
+  "avoid": [
+    "Repetitive landmarks",
+    "Text or maps in visuals",
+    "Overly dramatic representations of disasters",
+    "Stereotypical portrayals of ancient cultures",
+    "Excessive focus on modern technology without context"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Visual timelines showing geological changes",
+      "Infographics depicting climate data",
+      "Illustrations of ancient myths and their interpretations"
+    ],
+    "names_people_meta": [
+      "Historical figures in environmental research",
+      "Fictional characters representing ancient civilizations",
+      "Modern scientists and their contributions"
+    ]
+  }
+}

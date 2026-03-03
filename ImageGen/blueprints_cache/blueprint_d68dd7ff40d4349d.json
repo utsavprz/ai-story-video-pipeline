@@ -1,0 +1,71 @@
+{
+  "world_theme": "Historical Mysteries and Conspiracies",
+  "visual_identity": "A blend of ancient maps, architectural wonders, and mysterious landscapes",
+  "art_style": "Realistic with a touch of surrealism, highlighting the contrast between known history and speculative narratives",
+  "scene_archetypes": [
+    "Ancient cartographers at work",
+    "Explorers discovering uncharted territories",
+    "Grand architectural structures with intricate designs",
+    "Nomadic tribes traversing vast steppes",
+    "Cultural exchanges along the Silk Road",
+    "Mysterious ruins partially buried in mud",
+    "Scholars debating historical narratives",
+    "Digital maps revealing historical shifts",
+    "Archaeologists excavating ancient sites",
+    "Artisans crafting architectural marvels",
+    "Historical figures discussing the concept of Tartaria",
+    "Natural disasters reshaping landscapes",
+    "Cultural festivals celebrating diverse heritages",
+    "Technological advancements in ancient civilizations",
+    "Modern interpretations of historical myths"
+  ],
+  "viewpoints": [
+    "Bird's eye view of ancient cities",
+    "Close-up of intricate architectural details",
+    "Perspective of explorers navigating unknown lands",
+    "Scholars examining ancient maps",
+    "Archaeologists at excavation sites",
+    "Digital screens displaying historical data",
+    "Cultural interactions between different tribes",
+    "Contrasting views of myth versus reality"
+  ],
+  "location_identity_tokens": [
+    "Siberia",
+    "Central Asia",
+    "Mongolia",
+    "Samarkand",
+    "Moscow",
+    "Tibet",
+    "The Silk Road",
+    "The Ural Mountains",
+    "The Caspian Sea region",
+    "The Great Wall of China",
+    "The Kremlin",
+    "The Hermitage Museum",
+    "Nomadic steppes",
+    "Ancient trade routes"
+  ],
+  "avoid": [
+    "Repetitive landmarks",
+    "Modern cityscapes",
+    "Text or maps in visuals",
+    "Overly fantastical elements not grounded in history",
+    "Stereotypical representations of cultures"
+  ],
+  "substitutions": {
+    "maps_cartography": [
+      "Historical maps with exaggerated territories",
+      "Illustrations of cartographers at work",
+      "Ancient maps showing shifting borders"
+    ],
+    "names_people_meta": [
+      "Gerhardus Mercator",
+      "Marco Polo",
+      "Catherine the Great",
+      "Genghis Khan",
+      "Timur (Tamerlane)",
+      "Jean-Sylvain Bailly",
+      "Nikolai Novikov"
+    ]
+  }
+}
