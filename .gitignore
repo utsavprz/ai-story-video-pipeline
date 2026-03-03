@@ -9,6 +9,9 @@ dist/
 build/
 *.egg
 
+*.env
+.env.*
+
 # IDE
 .vscode/
 .idea/
@@ -17,4 +20,4 @@ build/
 
 # OS
 .DS_Store
-Thumbs.db
+Thumbs.db.env
