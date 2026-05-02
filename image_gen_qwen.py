@@ -27,7 +27,7 @@ POSITIVE_NODE_ID = "9"   # CLIPTextEncode (Positive Prompt)
 NEGATIVE_NODE_ID = "5"   # CLIPTextEncode (Negative Prompt)
 
 BATCH_SIZE = 1
-WAIT_BETWEEN_BATCHES = 0.3
+WAIT_BETWEEN_BATCHES = 3
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -115,10 +115,9 @@ def inject_prompt(workflow, positive_text, negative_text=""):
 # ===============================
 # 🚀 QUEUE WORKFLOW
 # ===============================
-
 def queue_workflow(workflow):
     payload = {"prompt": workflow}
-    r = requests.post(f"{COMFY_API}/prompt", json=payload)
+    r = requests.post(f"{COMFY_API}/prompt", json=payload, timeout=30)
     r.raise_for_status()
     return r.json()["prompt_id"]
 
@@ -126,15 +125,31 @@ def queue_workflow(workflow):
 # ⏳ WAIT FOR COMPLETION
 # ===============================
 
-def wait_for_result(prompt_id):
-    while True:
-        r = requests.get(f"{COMFY_API}/history/{prompt_id}")
-        r.raise_for_status()
-        history = r.json()
-        if prompt_id in history:
-            return history[prompt_id]
-        time.sleep(0.2)
+def wait_for_result(prompt_id, max_wait=1800):
+    start = time.time()
 
+    while True:
+        if time.time() - start > max_wait:
+            raise TimeoutError(f"Prompt {prompt_id} did not finish in time")
+
+        try:
+            r = requests.get(f"{COMFY_API}/history/{prompt_id}", timeout=10)
+            r.raise_for_status()
+
+            history = r.json()
+
+            if prompt_id in history:
+                return history[prompt_id]
+
+        except requests.exceptions.ConnectionError:
+            print("⚠️ ComfyUI connection reset. Waiting and retrying...")
+            time.sleep(5)
+
+        except requests.exceptions.ReadTimeout:
+            print("⚠️ ComfyUI is busy. Retrying...")
+            time.sleep(5)
+
+        time.sleep(1)
 # ===============================
 # 💾 SAVE OUTPUT IMAGES
 # ===============================
@@ -155,7 +170,7 @@ def save_images(result, image_index_start):
                 f"filename={filename}&subfolder={subfolder}"
             )
 
-            img_data = requests.get(img_url).content
+            img_data = requests.get(img_url, timeout=60).content
 
             out_name = f"image_{image_index_start + saved}.png"
             out_path = os.path.join(OUTPUT_DIR, out_name)

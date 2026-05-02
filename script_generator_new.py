@@ -23,12 +23,12 @@ SEED_MODE = os.environ.get("SEED_MODE", "youtube")
 VIDEO_LINK = os.environ.get("VIDEO_LINK", "")
 
 CHANNEL = os.environ["CHANNEL"]
-TARGET_MINUTES = 70
+TARGET_MINUTES = 50
 WPM = 123
 
-CHAPTER_COUNT = 12
+CHAPTER_COUNT = 10
 MIN_SUBS_PER_CHAPTER = 3
-MAX_SUBS_PER_CHAPTER = 4
+MAX_SUBS_PER_CHAPTER = 3
 
 TRANSCRIPT_CHUNK_WORDS = 1400
 TRANSCRIPT_SAMPLE_TARGET = 16
@@ -36,7 +36,7 @@ TRANSCRIPT_SAMPLE_TARGET = 16
 COMPRESS_SLEEP = 0.25
 WRITE_SLEEP = 0.08
 
-MIN_SECTION_WORDS = 120
+MIN_SECTION_WORDS = 180
 MIN_SCRIPT_BYTES = 800
 
 BRIDGE_SENTENCES = 2
@@ -50,20 +50,32 @@ supadata_client = Supadata(api_key=supadata)
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
 
-
-def ollama_generate(prompt: str, temperature: float = 0.2, timeout: int = 180) -> str:
-    r = requests.post(
-        f"{OLLAMA_URL}/api/generate",
-        json={
-            "model": OLLAMA_MODEL,
-            "prompt": prompt,
-            "temperature": temperature,
-            "stream": False,
-        },
-        timeout=timeout,
-    )
-    r.raise_for_status()
-    return r.json().get("response", "").strip()
+def ollama_generate(prompt: str, temperature: float = 0.2, timeout: int = 600, max_retries: int = 3) -> str:
+    last_err = None
+    for attempt in range(max_retries):
+        try:
+            r = requests.post(
+                f"{OLLAMA_URL}/api/generate",
+                json={
+                    "model": OLLAMA_MODEL,
+                    "prompt": prompt,
+                    "temperature": temperature,
+                    "stream": False,
+                    "options": {
+                        "num_predict": 2500,
+                        "num_ctx": 8192
+                    }
+                },
+                timeout=timeout,
+            )
+            r.raise_for_status()
+            return r.json().get("response", "").strip()
+        except requests.exceptions.ReadTimeout as e:
+            last_err = e
+            wait = 5 * (attempt + 1)
+            print(f"⏳ Ollama timed out, retrying in {wait}s...")
+            time.sleep(wait)
+    raise RuntimeError(f"Ollama failed after {max_retries} retries: {last_err}")
 
 def extract_json_object(text: str) -> str:
     m = re.search(r"\{.*\}", text, flags=re.S)
@@ -200,6 +212,108 @@ def hard_cleanup(text: str) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
+def normalize_outline(outline: dict) -> dict:
+    fixed_outline = {}
+
+    for chapter, subs in outline.items():
+        flat_subs = []
+        for s in subs:
+            if isinstance(s, list):
+                flat_subs.extend(s)
+            else:
+                flat_subs.append(s)
+
+        chapter = str(chapter).strip()
+        flat_subs = [str(x).strip() for x in flat_subs if str(x).strip()]
+        fixed_outline[chapter] = flat_subs
+
+    return fixed_outline
+
+
+def validate_outline(outline: dict):
+    if not isinstance(outline, dict):
+        raise RuntimeError("Outline must be a JSON object")
+
+    if len(outline) != CHAPTER_COUNT:
+        raise RuntimeError(
+            f"Invalid outline: expected {CHAPTER_COUNT} chapters, got {len(outline)}"
+        )
+
+    seen_chapters = set()
+
+    for chapter, subs in outline.items():
+        if not chapter or chapter.lower() in {"chapter title", "untitled", "chapter"}:
+            raise RuntimeError(f"Invalid outline: bad chapter title '{chapter}'")
+
+        if chapter in seen_chapters:
+            raise RuntimeError(f"Invalid outline: duplicate chapter title '{chapter}'")
+        seen_chapters.add(chapter)
+
+        if not isinstance(subs, list):
+            raise RuntimeError(f"Invalid outline: '{chapter}' does not contain a list")
+
+        if not (MIN_SUBS_PER_CHAPTER <= len(subs) <= MAX_SUBS_PER_CHAPTER):
+            raise RuntimeError(
+                f"Invalid outline: '{chapter}' has {len(subs)} subchapters"
+            )
+
+        seen_subs = set()
+        for sub in subs:
+            if not sub or sub.lower() in {"sub 1", "sub 2", "sub 3", "title"}:
+                raise RuntimeError(
+                    f"Invalid outline: '{chapter}' contains bad subchapter '{sub}'"
+                )
+            if sub in seen_subs:
+                raise RuntimeError(
+                    f"Invalid outline: '{chapter}' has duplicate subchapter '{sub}'"
+                )
+            seen_subs.add(sub)
+
+
+def generate_valid_outline(knowledge_notes: str, max_retries: int = 6) -> dict:
+    last_error = None
+
+    for attempt in range(1, max_retries + 1):
+        prompt = f"""
+Create a scene outline for a Why-Files-like YouTube episode.
+
+Notes:
+{knowledge_notes}
+
+HARD REQUIREMENTS:
+- Return VALID JSON only
+- Exactly {CHAPTER_COUNT} chapters
+- Each chapter must have exactly {MIN_SUBS_PER_CHAPTER} subchapters
+- Every chapter title must be unique
+- Every subchapter title must be unique within its chapter
+- Do NOT use placeholder names like "Chapter Title", "Chapter 1", "Sub 1"
+- Scene-based titles only
+- Curiosity-driven, not clickbait
+
+REQUIRED JSON SHAPE:
+{{
+  "Chapter title 1": ["Sub title 1", "Sub title 2", "Sub title 3"],
+  "Chapter title 2": ["Sub title 1", "Sub title 2", "Sub title 3"]
+}}
+
+Return JSON only. No explanation. No markdown.
+""".strip()
+
+        try:
+            raw = ollama_generate(prompt, temperature=0.2)
+            outline = json.loads(extract_json_object(raw))
+            outline = normalize_outline(outline)
+            validate_outline(outline)
+            return outline
+        except Exception as e:
+            last_error = e
+            print(f"⚠️ Outline attempt {attempt}/{max_retries} failed: {e}")
+            time.sleep(1.5 * attempt)
+
+    raise RuntimeError(
+        f"Failed to generate valid outline after {max_retries} attempts: {last_error}"
+    )
+
 # =========================
 # RESUME LOGIC (NEW)
 # =========================
@@ -304,6 +418,15 @@ notes_path = REF_DIR / "knowledge_notes.txt"
 outline_path = PLAN_DIR / "outline.json"
 script_path = BASE_DIR / "script.txt"
 
+log_path = BASE_DIR / "script.log"
+
+def log(msg: str):
+    timestamp = time.strftime("%H:%M:%S")
+    line = f"[{timestamp}] {msg}"
+    print(line)
+    with log_path.open("a", encoding="utf-8") as lf:
+        lf.write(line + "\n")
+
 # =========================
 # STEP 3: TRANSCRIPT (OFFLINE ONLY)
 # =========================
@@ -398,7 +521,8 @@ else:
         prompt = f"""
 You are extracting research notes for an investigative YouTube script.
 
-Extract FOUR TYPES of notes from the text below.
+Extract detailed research notes for a long-form investigative YouTube documentary.
+These notes will be used to generate a 50-minute script, so they must be rich and expanded.
 
 FORMAT:
 - Prefix each bullet with one of these labels:
@@ -416,11 +540,15 @@ OBJECTION: Skeptical counter-argument or limitation
 QUESTION: What remains unexplained or unresolved
 
 RULES:
-- Bullet points only
-- Each bullet max 14 words
-- Do NOT invent information
-- Keep original wording when possible
-- It is OK if some sections have no OBJECTION or QUESTION
+- Each note must be 2–4 sentences.
+- Do NOT write short bullets.
+- Expand the meaning and narrative importance of each point.
+- Keep facts separate from interpretation.
+- Do NOT invent information.
+- Preserve names, dates, places, numbers, and unusual wording.
+- If evidence is weak or unclear, say that clearly.
+- Include enough detail for a long-form documentary script.
+- Avoid generic filler.
 
 TEXT:
 {chunk}
@@ -475,71 +603,44 @@ Rules:
     intro = resp.choices[0].message.content.strip()
     return intro
 
-
 # =========================
 # STEP 5: OUTLINE
 # =========================
 if outline_path.exists():
     outline = json.loads(outline_path.read_text(encoding="utf-8"))
-    # 🔧 FIX OUTLINE SHAPE (flatten nested lists)
-    fixed_outline = {}
+    outline = normalize_outline(outline)
 
-    for chapter, subs in outline.items():
-        flat_subs = []
-        for s in subs:
-            if isinstance(s, list):
-                flat_subs.extend(s)
-            else:
-                flat_subs.append(s)
-        fixed_outline[chapter] = flat_subs
-
-    outline = fixed_outline
+    try:
+        validate_outline(outline)
+        print("✅ Existing outline is valid")
+    except Exception as e:
+        print(f"⚠️ Existing outline invalid: {e}")
+        print("♻️ Regenerating outline...")
+        outline = generate_valid_outline(knowledge_notes)
+        outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
+        print("✅ New valid outline saved")
 else:
-    prompt = f"""
-    Create a scene outline for a Why-Files-like YouTube episode.
-
-    Notes:
-    {knowledge_notes}
-
-    Rules:
-    - {CHAPTER_COUNT} chapters
-    - Each chapter has {MIN_SUBS_PER_CHAPTER}–{MAX_SUBS_PER_CHAPTER} subchapters
-    - Scene-based titles, not academic headings
-    - Each title should sound like a mystery beat (curiosity driven, not clickbait)
-    - Output must be valid JSON only:
-    {{ "Chapter Title": ["Sub 1", "Sub 2", "Sub 3"] }}
-    """.strip()
-
-
-
-
-    raw = ollama_generate(prompt, temperature=0.2)
-    outline = json.loads(extract_json_object(raw))
-    # 🔧 FIX OUTLINE SHAPE (flatten nested lists)
-    fixed_outline = {}
-
-    for chapter, subs in outline.items():
-        flat_subs = []
-        for s in subs:
-            if isinstance(s, list):
-                flat_subs.extend(s)
-            else:
-                flat_subs.append(s)
-        fixed_outline[chapter] = flat_subs
-
-    outline = fixed_outline
-
+    outline = generate_valid_outline(knowledge_notes)
     outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
+    print("✅ Valid outline saved")
 
 # =========================
 # STEP 6: WORD BUDGET
 # =========================
 TOTAL_WORDS = TARGET_MINUTES * WPM
 SUBCOUNT = sum(len(v) for v in outline.values())
+
+expected_subcount = CHAPTER_COUNT * MIN_SUBS_PER_CHAPTER
+if SUBCOUNT != expected_subcount:
+    raise RuntimeError(
+        f"Outline mismatch: expected {expected_subcount} total subchapters, got {SUBCOUNT}"
+    )
+
 WORDS_PER_SUB = TOTAL_WORDS // SUBCOUNT
+
 # Allow long-form narration
 WORDS_PER_SUB = TOTAL_WORDS // SUBCOUNT
-WORDS_PER_SUB = max(450, min(WORDS_PER_SUB, 900))
+WORDS_PER_SUB = max(220, min(WORDS_PER_SUB, 320))
 
 print(f"\n📊 Target words: {TOTAL_WORDS}")
 print(f"📊 Subchapters: {SUBCOUNT}")
@@ -549,28 +650,27 @@ print(f"📊 Words per subchapter: ~{WORDS_PER_SUB}")
 # STEP 7: WRITE SCRIPT (RESUMABLE)
 # =========================
 resume_ch, resume_sub = get_resume_position(script_path, outline)
-print(f"🔁 Resuming from chapter {resume_ch + 1}, subchapter {resume_sub + 1}")
+log(f"RESUME → Chapter {resume_ch + 1}, Subchapter {resume_sub + 1}")
 
 
 WHYFILES_PRIMER = """
-Cadence example (do NOT copy words, copy rhythm):
+Cadence reference (do NOT copy wording, only pacing and tension):
 
-Most people think X is simple.
-But it isn’t.
+Start with a familiar idea, something people already believe.
 
-Here’s the thing.
-The numbers don’t match.
+Then introduce a small detail that feels off.
+Not dramatic—just enough to create doubt.
 
-Mainstream explanation: X happened because Y.
-Except Y fails when you look at Z.
+Let the explanation unfold naturally, as if you're discovering it in real time.
 
-So what’s going on?
-One possibility is A.
+Shift perspective. Suggest there might be another way to interpret what’s happening.
 
-Reality check: Critics say A is impossible because B.
-That’s fair—but B doesn’t explain C.
+Acknowledge that not everyone agrees, and briefly show why.
 
-And that leaves one question…
+But don’t resolve everything.
+Leave a gap, something that still feels unanswered.
+
+End by pointing toward a question that hasn’t been fully explained.
 """.strip()
 
 messages = [
@@ -599,7 +699,7 @@ with script_path.open(mode, encoding="utf-8") as f:
             continue
 
         f.write(f"# {chapter}\n\n")
-        print(f"\n📖 {chapter}")
+        log(f"START CHAPTER → {chapter}")
 
         for sub_idx, sub in enumerate(subs):
             if ch_idx == resume_ch and sub_idx < resume_sub:
@@ -621,18 +721,30 @@ with script_path.open(mode, encoding="utf-8") as f:
             - Add 3–6 one-sentence punch lines separated as their own paragraphs.
             - Use turn-words frequently: but, except, however, so, then, now.
             - No “In this video” / no CTAs / no sponsor talk.
+            - Do not say structural labels out loud. 
+            - Never write phrases like: "the anomaly", "reality check", "mainstream explanation", "credibility anchor", "new question". 
+            - Apply the structure silently and naturally. 
+            - The narration should sound like a real documentary script, not a framework explanation.
+            - Avoid repeating the same sentence openings across sections.
+            - Do not reuse phrases like "here’s the thing", "that raises a question", or similar patterns repeatedly.
+            - Vary phrasing and transitions naturally.
 
             OPENING:
             - If this is the first section: start with a cold open in the first 2–4 lines.
             - Otherwise: start with a mini-hook (1–2 lines) that creates curiosity.
 
-            STORY LOOP (must include at least once):
-            (mainstream idea) → (anomaly) → (alternative) → (credibility anchor) → (new question)
+            STORY FLOW (must happen naturally at least once):
+            - Briefly present the accepted explanation
+            - Introduce a contradiction or strange detail
+            - Offer an alternative interpretation
+            - Ground it with a specific fact, date, place, or expert
+            - End on an unresolved thought that leads forward
+            - Do not announce these steps explicitly
 
             SKEPTICISM (required):
-            - Add a “reality check” paragraph near the end:
-            - Strongest objection (1 sentence)
-            - Your response (1–2 sentences)
+            - Near the end, naturally introduce the strongest objection or skeptical counterpoint.
+            - Respond to it in 1–2 sentences.
+            - Do not label it or announce it.
 
             ENDING:
             - End with 1–2 lines that tease the next section with an unresolved question.
@@ -643,18 +755,30 @@ with script_path.open(mode, encoding="utf-8") as f:
             Return only narration text.
             """.strip()
 
-            print(f"✍️ {sub}")
-            resp = safe_chat(messages + [{"role": "user", "content": prompt}], temperature=0.45)
-            text = hard_cleanup(resp.choices[0].message.content)
+            log(f"GENERATING → {chapter} | {sub}")
+            try:
+                resp = safe_chat(messages + [{"role": "user", "content": prompt}], temperature=0.45)
+                text = hard_cleanup(resp.choices[0].message.content)
 
-            if len(text.split()) < MIN_SECTION_WORDS:
-                raise RuntimeError(f"Section too short: {sub}")
+                word_count = len(text.split())
+                log(f"DONE → {sub} | words={word_count}")
+
+                if word_count < MIN_SECTION_WORDS:
+                    log(f"ERROR → Section too short: {sub} ({word_count} words)")
+                    raise RuntimeError(f"Section too short: {sub}")
+
+            except Exception as e:
+                log(f"CRASH → {chapter} | {sub} | ERROR: {str(e)}")
+                raise
 
             f.write(f"// {sub}\n\n{text}\n\n")
             f.flush()
+            size = script_path.stat().st_size
+            log(f"FILE SIZE → {size} bytes")
             messages.append({"role": "assistant", "content": text})
             last_section_text = text
             time.sleep(WRITE_SLEEP)
 
 print("\n🎉 DONE")
+log("SCRIPT COMPLETE")
 print(f"📄 Script written → {script_path}")

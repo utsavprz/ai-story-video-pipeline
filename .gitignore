@@ -1,4 +1,7 @@
 venv/
+out_sequential/
+output_audio/
+.env
 
 # Python
 __pycache__/
@@ -17,4 +20,4 @@ build/
 
 # OS
 .DS_Store
-Thumbs.db
+Thumbs.db.env

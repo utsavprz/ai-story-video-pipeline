@@ -40,7 +40,11 @@ ENV["CHANNEL"] = CHANNEL
 # INPUTS
 # ============================
 
-YOUTUBE_LINK = "https://www.youtube.com/watch?v=RpA5L6MwpzI"
+YOUTUBE_LINK = "https://www.youtube.com/watch?v=aVMVnrCuvHk"
+
+#https://www.youtube.com/watch?v=x6jJnNXe8uI&pp=0gcJCd8KAYcqIYzv
+
+
 
 IDEA_TITLE = "You Maintain a Lighthouse No One Visits"
 
@@ -277,34 +281,34 @@ def main():
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
 
     
-    # run_step("Script Generator", "script_generator_new.py")
+    run_step("Script Generator", "script_generator_new.py")
     
-    # print("🧹 Cleaning script for narration...")
+    print("🧹 Cleaning script for narration...")
 
-    # outline_path = VIDEO_DIR / "planning" / "outline.json"
+    outline_path = VIDEO_DIR / "planning" / "outline.json"
 
-    # if not outline_path.exists():
-    #     print("❌ Outline file missing — cannot clean script")
-    #     sys.exit(1)
+    if not outline_path.exists():
+         print("❌ Outline file missing — cannot clean script")
+         sys.exit(1)
 
-    # outline = json.loads(outline_path.read_text(encoding="utf-8"))
-    # outline = flatten_outline(outline)
+    outline = json.loads(outline_path.read_text(encoding="utf-8"))
+    outline = flatten_outline(outline)
 
-    # # optional but recommended: overwrite file so future steps are clean
-    # outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
+     # optional but recommended: overwrite file so future steps are clean
+    outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
 
 
 
-    # clean_script_for_tts(
-    #     script_path=VIDEO_DIR / "script.txt",
-    #     title=VIDEO_TITLE,
-    #     outline=outline
-    # )
-    # print("✅ Script cleaned (narration-only)")
+    clean_script_for_tts(
+         script_path=VIDEO_DIR / "script.txt",
+         title=VIDEO_TITLE,
+         outline=outline
+    )
+    print("✅ Script cleaned (narration-only)")
 
-    # run_step("Voice Generator (XTTS)", "tts.py")
+    run_step("Voice Generator (XTTS)", "tts.py")
 
-    # run_step("Prompt Generator", "prompt_generator_qwen.py")
+    run_step("Prompt Generator", "prompt_generator_qwen.py")
 
     start_comfyui()
     run_step("Image Generator", "image_gen_qwen.py")
@@ -313,8 +317,8 @@ def main():
     print("\n🎉 PIPELINE COMPLETE")
     print(f"📁 Output in: {VIDEO_DIR}")
 
-      # Auto shutdown
-    # shutdown_computer(delay_seconds=60)
+    #Auto shutdown
+    shutdown_computer(delay_seconds=60)
 
 
 

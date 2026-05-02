@@ -40,10 +40,19 @@ REQUEST_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))
 SLEEP_BETWEEN_CALLS = float(os.getenv("SLEEP_BETWEEN_CALLS", "0.25"))
 
 # Channel-level style (GLOBAL BRAND)
+# CHANNEL_STYLE = (
+#     "stylized historical illustration, painterly digital art, soft brush strokes, "
+#     "subtle paper-like texture, muted color palette, consistent proportions, "
+#     "no modern elements, absolutely no text, no letters, no words, no symbols, "
+#     "no captions, no subtitles, no signage, no labels, no watermark, no logo"
+# )
+
 CHANNEL_STYLE = (
-    "stylized historical illustration, painterly digital art, soft brush strokes, "
-    "subtle paper-like texture, muted color palette, consistent proportions, "
-    "no modern elements, no text"
+    "realistic historical documentary still, found-footage look, natural lighting, "
+    "aged film grain, imperfect camera framing, practical costumes, grounded textures, "
+    "not fantasy art, not painterly, not digital illustration, no modern elements, "
+    "absolutely no text, no letters, no words, no captions, no subtitles, "
+    "no signage, no labels, no watermark, no logo"
 )
 
 # ===============================
@@ -86,17 +95,43 @@ forbidden_elements
 
 
 
-SCENE_SPLIT_SYSTEM = """Split narration into literal visual scenes.
+# SCENE_SPLIT_SYSTEM = """Split narration into literal visual scenes.
+
+# Rules:
+# - Each scene must be a single physical situation.
+# - Split only when location, subject, or action changes.
+# - Scenes must be visually distinct.
+# - No art style words.
+# - No emotions, symbolism, or narration concepts.
+# - No text of any kind.
+# - No signs, symbols, letters, words, captions, inscriptions, labels, logos, or watermarks.
+# - Do not describe readable documents, readable pages, readable files, readable screens, readable control panels, readable maps, readable charts, or readable markings.
+# - If narration mentions a letter, file, report, date, label, code, symbol, transcript, writing, or screen, convert it into a text-free visual alternative.
+# - Prefer objects, environments, silhouettes, gestures, tools, light, texture, shape, and physical action.
+# - Never include quoted text.
+# - If narration includes any readable content, convert it into a text-free visual equivalent.
+# - Do not describe anything that requires letters, numbers, labels, screens, writing, inscriptions, codes, or symbols to be visible.
+# - Replace readable items with non-readable physical substitutes.
+
+# Return a numbered list.
+# """
+
+SCENE_SPLIT_SYSTEM = """Convert narration into specific visual scenes.
 
 Rules:
-- Each scene must be a single physical situation.
-- Split only when location, subject, or action changes.
-- Scenes must be visually distinct.
+- Each scene must directly represent the narration.
+- Do NOT create generic fantasy scenes.
+- Do NOT invent warriors, rituals, glowing orbs, statues, monsters, weapons, or ruins unless the narration clearly mentions them.
+- Focus on the most visual concrete action in the narration.
+- Show who is present, what they are doing, where they are, and what physical evidence is visible.
+- If the narration mentions records, show officials handling sealed folders, ledgers, tablets, or stored evidence without readable text.
+- If the narration mentions feeding schedules, show ration storage, oversized portions, distribution lines, food crates, or ledgers without readable text.
+- If the narration mentions labor, show workers performing the labor with clear scale comparison.
+- If the narration mentions removal, show guarded transport, empty compounds, abandoned tools, or organized departure.
+- If the narration mentions uncertainty or skepticism, show evidence being inspected, compared, or hidden.
+- No readable text, letters, numbers, symbols, captions, signs, labels, logos, or watermarks.
 - No art style words.
-- No emotions, symbolism, or narration concepts.
-- No text, signs, or symbols.
-
-Return a numbered list.
+- Return a numbered list.
 """
 
 VIDEO_STYLE_SYSTEM = """You generate a short video-level art style description.
@@ -106,7 +141,8 @@ Rules:
 - No objects, people, places, actions, or story.
 - No metaphors.
 - Under 12 words.
-- No text or symbols.
+- No text of any kind.
+- No letters, words, captions, symbols, logos, labels, or watermarks.
 
 Output only the style description.
 """
@@ -114,6 +150,29 @@ Output only the style description.
 # ===============================
 # HELPERS
 # ===============================
+
+def make_scene_text_safe(scene: str) -> str:
+    s = normalize(scene)
+
+    replacements = [
+        (r"\b(letter|letters|envelope with writing)\b", "sealed envelope"),
+        (r"\b(report|reports|document|documents|file|files|transcript|transcripts)\b", "aged folder"),
+        (r"\b(page|pages|paper|papers) with [^,.;:]+", "aged paper with worn texture"),
+        (r"\b(screen|monitor|display|readout)\b", "glowing panel with indicator lights"),
+        (r"\b(code|codes|script|writing|inscription|inscriptions)\b", "abstract patterns"),
+        (r"\b(map|chart|diagram)\b", "pinned board with shapes and lines"),
+        (r"\bsymbol|symbols|glyph|glyphs\b", "geometric patterns"),
+        (r"\blabel|labels|marked|marked with\b", "worn surface details"),
+        (r"\bdate|dates|numbers?\b", "faded markings"),
+    ]
+
+    for pattern, replacement in replacements:
+        s = re.sub(pattern, replacement, s, flags=re.IGNORECASE)
+
+    s = re.sub(r'"[^"]*"', "", s)
+    s = re.sub(r"'[^']*'", "", s)
+    s = normalize(s)
+    return s
 
 def sha_key(*parts: str) -> str:
     h = hashlib.sha256()
@@ -129,17 +188,108 @@ def normalize(s: str) -> str:
 
 def sanitize_scene(s: str) -> str:
     s = normalize(s)
-    banned = [
+
+    # Remove style / render-engine language
+    banned_style = [
         r"\bcinematic\b", r"\bdramatic\b", r"\bepic\b", r"\bmoody\b",
         r"\batmospheric\b", r"\bultra[- ]detailed\b", r"\b8k\b",
-        r"\bimax\b", r"\bfilm\b", r"\blens\b"
+        r"\bimax\b", r"\bfilm\b", r"\blens\b", r"\bphotorealistic\b"
     ]
-    for b in banned:
-        s = re.sub(b, "", s, flags=re.IGNORECASE)
-    s = re.sub(r"\b(text|letters|subtitle|caption|logo|watermark|signage)\b", "", s, flags=re.IGNORECASE)
+    for pattern in banned_style:
+        s = re.sub(pattern, "", s, flags=re.IGNORECASE)
+
+    # Remove quoted text completely
+    s = re.sub(r'"[^"]*"', "", s)
+    s = re.sub(r"'[^']*'", "", s)
+
+    # Rewrite text-heavy / readable-content patterns into text-safe visuals
+    replacements = [
+        # documents / paper
+        (r"\b(file|folder|report|document|transcript|dossier)\s+labeled\s+[^,.;:]+", r"\1"),
+        (r"\b(file|folder|report|document|transcript|dossier)\s+marked\s+with\s+[^,.;:]+", r"\1"),
+        (r"\b(page|paper|document|report|folder|file)\s+(showing|displaying|bearing|containing|covered in|filled with)\s+[^,.;:]+", r"\1 with worn surface details"),
+        (r"\btyped\s+(page|paper|document)\b", r"aged \1"),
+        (r"\bwritten\s+(page|paper|document)\b", r"aged \1"),
+        (r"\bprinted\s+(page|paper|document)\b", r"aged \1"),
+
+        # screens / UI / controls
+        (r"\bscreen\s+(showing|displaying)\s+[^,.;:]+", "glowing screen with abstract light patterns"),
+        (r"\bmonitor\s+(showing|displaying)\s+[^,.;:]+", "glowing monitor with abstract light patterns"),
+        (r"\bdisplay\s+(showing|displaying)\s+[^,.;:]+", "glowing display with abstract light patterns"),
+        (r"\bcontrol panel\s+(showing|displaying|with)\s+[^,.;:]+", "control panel with indicator lights"),
+        (r"\breadout\b", "indicator panel"),
+
+        # symbols / codes / scripts / labels
+        (r"\b(glowing|etched|engraved)?\s*symbols?\b", "geometric patterns"),
+        (r"\bglyphs?\b", "geometric patterns"),
+        (r"\bscript\b", "markings"),
+        (r"\bwriting\b", "markings"),
+        (r"\binscriptions?\b", "surface markings"),
+        (r"\bcode\b", "pattern"),
+        (r"\bcodes\b", "patterns"),
+        (r"\blabels?\b", "markings"),
+        (r"\bstamps?\b", "faded marks"),
+
+        # dates / names / readable specifics
+        (r"\bnames?\b", "identity details"),
+        (r"\bdates?\b", "faded details"),
+        (r"\bnumbers?\b", "faint markings"),
+        (r"\bwords?\b", "markings"),
+        (r"\bletters?\b", "markings"),
+    ]
+
+    for pattern, replacement in replacements:
+        s = re.sub(pattern, replacement, s, flags=re.IGNORECASE)
+
+    # Remove leftover text-trigger words
+    s = re.sub(
+        r"\b(text|lettering|subtitle|subtitles|caption|captions|logo|logos|watermark|watermarks|"
+        r"signage|sign|signs|label|labels|inscription|inscriptions|symbol|symbols|glyph|glyphs|"
+        r"script|scripts|writing|handwriting|typed|typewritten|printed|print|date|dates|name|names|"
+        r"code|codes|transcript|transcripts|readout|readable)\b",
+        "",
+        s,
+        flags=re.IGNORECASE
+    )
+
+    # Normalize some risky nouns into safer visual objects
+    noun_replacements = {
+        "document": "aged folder",
+        "documents": "aged folders",
+        "file": "aged folder",
+        "files": "aged folders",
+        "report": "folder",
+        "reports": "folders",
+        "transcript": "paper sheet",
+        "transcripts": "paper sheets",
+        "paper": "aged paper",
+        "papers": "aged papers",
+        "page": "aged page",
+        "pages": "aged pages",
+        "screen": "glowing panel",
+        "monitor": "glowing panel",
+        "display": "glowing panel",
+        "typewriter": "mechanical typewriter",
+    }
+
+    for old, new in noun_replacements.items():
+        s = re.sub(rf"\b{re.escape(old)}\b", new, s, flags=re.IGNORECASE)
+
+    # Cleanup punctuation / spacing
     s = normalize(s)
+    s = re.sub(r"\s+,", ",", s)
+    s = re.sub(r",\s*,+", ", ", s)
+    s = re.sub(r"\s+\.", ".", s)
+    s = re.sub(r"\.{2,}", ".", s)
+    s = s.strip(" ,.;:")
+
+    # Fallback if scene gets too stripped down
+    if not s:
+        s = "text-free historical scene with physical objects and environment details"
+
     if len(s) > 240:
         s = s[:240].rsplit(" ", 1)[0]
+
     return s
 
 def sanitize_style(s: str) -> str:
@@ -323,11 +473,21 @@ def main():
             remaining = MAX_IMAGE_VIDEO_SECONDS - used_time
             scene_duration = min(per_scene_duration, remaining)
 
+            # final_prompt = normalize(
+            #     f"{scene}, {video_context.get('culture')} mythology setting, "
+            #     f"{video_style}, {CHANNEL_STYLE}, "
+            #     f"absolutely no text, no letters, no words, no symbols, no captions, "
+            #     f"no subtitles, no signage, no labels, no watermark, no logo"
+            # )
             final_prompt = normalize(
-                f"{scene}, {video_context.get('culture')} mythology setting, "
-                f"{video_style}, {CHANNEL_STYLE}"
+                f"{scene}, realistic historical documentary still, "
+                f"{video_context.get('geography')} setting, {video_context.get('era')}, "
+                f"{video_style}, {CHANNEL_STYLE}, "
+                f"clear focal subject, direct interpretation of the narration, "
+                f"grounded physical details, believable human scale, practical lighting, "
+                f"absolutely no text, no letters, no words, no captions, "
+                f"no subtitles, no signage, no labels, no watermark, no logo"
             )
-
             prompts_out.append(final_prompt)
             scenes_out.append({
                 "index": scene_index,
