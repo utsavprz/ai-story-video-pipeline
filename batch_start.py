@@ -40,7 +40,7 @@ ENV["CHANNEL"] = CHANNEL
 # INPUTS
 # ============================
 
-YOUTUBE_LINK = "https://www.youtube.com/watch?v=aVMVnrCuvHk"
+YOUTUBE_LINK = "https://www.youtube.com/watch?v=XU49FSIx0_g&pp=ygVKVGhlIEdyZWF0IFB5cmFtaWQgSXNu4oCZdCBhIFRvbWIsIEl04oCZcyBhIEZvcmdvdHRlbiBQb3dlciBQbGFudCB3aHkgZmlsZXM%3D"
 
 #https://www.youtube.com/watch?v=x6jJnNXe8uI&pp=0gcJCd8KAYcqIYzv
 
@@ -204,54 +204,58 @@ def flatten_outline(outline: dict) -> dict:
         fixed[str(chapter)] = [str(x) for x in flat]
     return fixed
 
+def clean_script_for_tts(script_path: Path, title: str = ""):
+    """
+    Cleans script.txt for narration.
 
-def clean_script_for_tts(script_path: Path, title: str, outline: dict):
+    Removes:
+    - video title if present
+    - metadata lines
+    - markdown headings
+    - section markers like // SECTION 1: Title
+    - old-style comment markers
+    - duplicate plain-text section headings
+    - empty lines
     """
-    Removes title, metadata, chapter headers, section markers,
-    and duplicate plain-text headings.
-    """
-    lines = script_path.read_text(encoding="utf-8").splitlines()
+
+    text = script_path.read_text(encoding="utf-8", errors="ignore")
+    lines = text.splitlines()
+
     cleaned = []
-
-    # Build a set of all headings to remove
-    headings = set()
-
-    for chapter, subs in outline.items():
-        headings.add(chapter.strip().lower())
-        for sub in subs:
-            headings.add(sub.strip().lower())
 
     for line in lines:
         l = line.strip()
-        l_lower = l.lower()
 
-        # Skip title
-        if l == title.strip():
+        if not l:
             continue
 
-        # Skip metadata
-        if l.startswith("(") and "theme:" in l:
+        # Skip exact title line if passed
+        if title and l.lower() == title.strip().lower():
             continue
 
-        # Skip markdown chapter headers
+        # Skip metadata lines
+        if l.startswith("(") and "theme:" in l.lower():
+            continue
+
+        # Skip markdown headings
         if l.startswith("#"):
             continue
 
-        # Skip section markers
+        # Skip section/comment markers
         if l.startswith("//"):
             continue
 
-        # 🔥 Skip duplicate plain-text headings
-        if l_lower in headings:
-            continue
-
-        # Skip empty lines
-        if not l:
+        # Skip accidental plain section heading lines
+        # Example: SECTION 1: The First Strange Detail
+        if re.match(r"^section\s+\d+\s*:", l, flags=re.I):
             continue
 
         cleaned.append(l)
 
-    script_path.write_text("\n\n".join(cleaned), encoding="utf-8")
+    cleaned_text = "\n\n".join(cleaned).strip()
+
+    script_path.write_text(cleaned_text, encoding="utf-8")
+    print("✅ Script cleaned for narration")
 
 def shutdown_computer(delay_seconds=60):
     """
@@ -285,25 +289,11 @@ def main():
     
     print("🧹 Cleaning script for narration...")
 
-    outline_path = VIDEO_DIR / "planning" / "outline.json"
-
-    if not outline_path.exists():
-         print("❌ Outline file missing — cannot clean script")
-         sys.exit(1)
-
-    outline = json.loads(outline_path.read_text(encoding="utf-8"))
-    outline = flatten_outline(outline)
-
-     # optional but recommended: overwrite file so future steps are clean
-    outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
-
-
-
     clean_script_for_tts(
-         script_path=VIDEO_DIR / "script.txt",
-         title=VIDEO_TITLE,
-         outline=outline
+        script_path=VIDEO_DIR / "script.txt",
+        title=VIDEO_TITLE
     )
+
     print("✅ Script cleaned (narration-only)")
 
     run_step("Voice Generator (XTTS)", "tts.py")

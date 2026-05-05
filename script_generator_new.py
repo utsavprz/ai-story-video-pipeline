@@ -26,9 +26,8 @@ CHANNEL = os.environ["CHANNEL"]
 TARGET_MINUTES = 50
 WPM = 123
 
-CHAPTER_COUNT = 10
-MIN_SUBS_PER_CHAPTER = 3
-MAX_SUBS_PER_CHAPTER = 3
+MIN_SECTIONS = 12
+MAX_SECTIONS = 15
 
 TRANSCRIPT_CHUNK_WORDS = 1400
 TRANSCRIPT_SAMPLE_TARGET = 16
@@ -121,42 +120,19 @@ elif CHANNEL == "TE":
     "Tone: calm, neutral, factual, sleep-friendly."
     )
 
-
 RETENTION_STYLE = """
-    You are writing in a Why-Files-like storytelling style: fast clarity, constant curiosity, and skeptical balance.
+Write like a calm investigative YouTube narrator.
 
-    CORE RHYTHM:
-    - Explain the mainstream idea briefly.
-    - Hit a contradiction/anomaly.
-    - Offer an alternative explanation.
-    - Give a credibility anchor.
-    - Then end with a new question that pulls forward.
-
-    CADENCE (MANDATORY):
-    - Write in short paragraphs (2–4 sentences).
-    - Include 3–6 standalone punch lines (one-sentence paragraphs) per section.
-    - Use turn-words constantly: but, except, however, so, then, now.
-
-    HOST SIGNPOSTING (ALLOWED):
-    - Allowed: “Here’s the thing.” “Hold that thought.” “Now watch what happens next.”
-    - Forbidden: “In this video…” “Today we’re going to…” “Smash like…”
-
-    SKEPTICISM (MANDATORY):
-    - Include one “reality check” paragraph per section:
-    - State the strongest mainstream objection in one sentence.
-    - Address it in 1–2 sentences.
-    - Clearly label uncertainty:
-    - “documented” vs “claimed” vs “interpreted”.
-
-    CREDIBILITY:
-    - For any specific claim, include at least one anchor:
-    - year, place, institution, named expert + role, mission/study, excavation.
-
-    NO-GOS:
-    - No long academic sentences.
-    - No big blocks of text.
-    - No repetition.
-    """.strip()
+Rules:
+- Every section must move the story forward.
+- Do not restart the main argument in every section.
+- Do not repeat the same evidence, objection, or question.
+- Use skepticism only when it adds something new.
+- Vary section endings: question, quiet reveal, transition, image, or reflection.
+- Keep the script sleep-friendly but still curious.
+- Avoid generic mystery filler.
+- Avoid repeating sentence patterns.
+""".strip()
 
 
 # =========================
@@ -212,145 +188,183 @@ def hard_cleanup(text: str) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
-def normalize_outline(outline: dict) -> dict:
-    fixed_outline = {}
+def extract_json_array(text: str) -> str:
+    m = re.search(r"\[.*\]", text, flags=re.S)
+    if not m:
+        raise ValueError("No JSON array found in model output")
+    return m.group(0)
 
-    for chapter, subs in outline.items():
-        flat_subs = []
-        for s in subs:
-            if isinstance(s, list):
-                flat_subs.extend(s)
+def clean_json_text(text: str) -> str:
+    """
+    Cleans common LLM JSON problems before json.loads().
+    """
+    text = text.strip()
+
+    # Remove markdown fences if model adds them
+    text = re.sub(r"^```json", "", text, flags=re.I).strip()
+    text = re.sub(r"^```", "", text).strip()
+    text = re.sub(r"```$", "", text).strip()
+
+    # Extract only JSON array
+    text = extract_json_array(text)
+
+    # Remove invalid control characters
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+
+    # Remove trailing commas before ] or }
+    text = re.sub(r",\s*([\]}])", r"\1", text)
+
+    return text
+
+
+def choose_section_count(cards, target_minutes):
+    strong_cards = [c for c in cards if int(c.get("strength", 3)) >= 3]
+    unique_groups = set(c.get("novelty_group", c["id"]) for c in strong_cards)
+
+    if target_minutes <= 20:
+        return min(max(len(unique_groups), 6), 10)
+    elif target_minutes <= 40:
+        return min(max(len(unique_groups), 9), 14)
+    else:
+        return min(max(len(unique_groups), MIN_SECTIONS), MAX_SECTIONS)
+
+
+def merge_duplicate_cards(cards):
+    merged = {}
+
+    for card in cards:
+        group = str(card.get("novelty_group", card["id"])).strip().lower()
+
+        if group not in merged:
+            merged[group] = card
+        else:
+            existing = merged[group]
+
+            existing_strength = int(existing.get("strength", 3))
+            card_strength = int(card.get("strength", 3))
+
+            if card_strength > existing_strength:
+                card["content"] = existing.get("content", "") + " " + card.get("content", "")
+                card["keywords"] = list(set(existing.get("keywords", []) + card.get("keywords", [])))
+                merged[group] = card
             else:
-                flat_subs.append(s)
+                existing["content"] = existing.get("content", "") + " " + card.get("content", "")
+                existing["keywords"] = list(set(existing.get("keywords", []) + card.get("keywords", [])))
 
-        chapter = str(chapter).strip()
-        flat_subs = [str(x).strip() for x in flat_subs if str(x).strip()]
-        fixed_outline[chapter] = flat_subs
-
-    return fixed_outline
+    return list(merged.values())
 
 
-def validate_outline(outline: dict):
-    if not isinstance(outline, dict):
-        raise RuntimeError("Outline must be a JSON object")
+def normalize_for_similarity(text):
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    words = text.split()
 
-    if len(outline) != CHAPTER_COUNT:
-        raise RuntimeError(
-            f"Invalid outline: expected {CHAPTER_COUNT} chapters, got {len(outline)}"
-        )
+    stopwords = {
+        "the", "and", "but", "that", "this", "with", "from", "they", "were",
+        "was", "are", "for", "you", "not", "have", "has", "had", "into",
+        "when", "where", "what", "why", "how", "then", "there", "their"
+    }
 
-    seen_chapters = set()
-
-    for chapter, subs in outline.items():
-        if not chapter or chapter.lower() in {"chapter title", "untitled", "chapter"}:
-            raise RuntimeError(f"Invalid outline: bad chapter title '{chapter}'")
-
-        if chapter in seen_chapters:
-            raise RuntimeError(f"Invalid outline: duplicate chapter title '{chapter}'")
-        seen_chapters.add(chapter)
-
-        if not isinstance(subs, list):
-            raise RuntimeError(f"Invalid outline: '{chapter}' does not contain a list")
-
-        if not (MIN_SUBS_PER_CHAPTER <= len(subs) <= MAX_SUBS_PER_CHAPTER):
-            raise RuntimeError(
-                f"Invalid outline: '{chapter}' has {len(subs)} subchapters"
-            )
-
-        seen_subs = set()
-        for sub in subs:
-            if not sub or sub.lower() in {"sub 1", "sub 2", "sub 3", "title"}:
-                raise RuntimeError(
-                    f"Invalid outline: '{chapter}' contains bad subchapter '{sub}'"
-                )
-            if sub in seen_subs:
-                raise RuntimeError(
-                    f"Invalid outline: '{chapter}' has duplicate subchapter '{sub}'"
-                )
-            seen_subs.add(sub)
+    words = [w for w in words if w not in stopwords]
+    return " ".join(words)
 
 
-def generate_valid_outline(knowledge_notes: str, max_retries: int = 6) -> dict:
-    last_error = None
+def section_similarity(a, b):
+    from difflib import SequenceMatcher
 
-    for attempt in range(1, max_retries + 1):
-        prompt = f"""
-Create a scene outline for a Why-Files-like YouTube episode.
+    return SequenceMatcher(
+        None,
+        normalize_for_similarity(a),
+        normalize_for_similarity(b)
+    ).ratio()
 
-Notes:
-{knowledge_notes}
 
-HARD REQUIREMENTS:
-- Return VALID JSON only
-- Exactly {CHAPTER_COUNT} chapters
-- Each chapter must have exactly {MIN_SUBS_PER_CHAPTER} subchapters
-- Every chapter title must be unique
-- Every subchapter title must be unique within its chapter
-- Do NOT use placeholder names like "Chapter Title", "Chapter 1", "Sub 1"
-- Scene-based titles only
-- Curiosity-driven, not clickbait
+def repetition_gate(new_text, previous_sections, threshold=0.22):
+    if not previous_sections:
+        return False, 0
 
-REQUIRED JSON SHAPE:
-{{
-  "Chapter title 1": ["Sub title 1", "Sub title 2", "Sub title 3"],
-  "Chapter title 2": ["Sub title 1", "Sub title 2", "Sub title 3"]
-}}
+    scores = []
+    for old in previous_sections[-4:]:
+        scores.append(section_similarity(new_text, old))
 
-Return JSON only. No explanation. No markdown.
-""".strip()
+    max_score = max(scores) if scores else 0
+    return max_score > threshold, max_score
 
-        try:
-            raw = ollama_generate(prompt, temperature=0.2)
-            outline = json.loads(extract_json_object(raw))
-            outline = normalize_outline(outline)
-            validate_outline(outline)
-            return outline
-        except Exception as e:
-            last_error = e
-            print(f"⚠️ Outline attempt {attempt}/{max_retries} failed: {e}")
-            time.sleep(1.5 * attempt)
 
-    raise RuntimeError(
-        f"Failed to generate valid outline after {max_retries} attempts: {last_error}"
+def extract_key_phrases(text):
+    phrases = []
+    lower = text.lower()
+
+    patterns = [
+        "something does not sit right",
+        "does not add up",
+        "mainstream historians",
+        "skeptics argue",
+        "some historians argue",
+        "no physical evidence",
+        "no bones",
+        "no artifacts",
+        "translation error",
+        "metaphor",
+        "the silence",
+        "what were they hiding",
+        "why did they",
+        "if this was just",
+        "the records",
+        "the paperwork",
+        "official history",
+        "accepted view",
+        "mainstream view"
+    ]
+
+    for p in patterns:
+        if p in lower:
+            phrases.append(p)
+
+    return phrases
+
+
+def get_ending_rule(memory):
+    recent_endings = memory.get("recent_endings", [])
+    recent_question_count = sum(
+        1 for e in recent_endings[-3:]
+        if e.strip().endswith("?")
     )
+
+    if recent_question_count >= 1:
+        return "Do not end this section with a question. End with a quiet statement, reveal, or transition."
+    
+    return "You may end with a question only if it opens a genuinely new idea."
+
+
+def update_memory(memory, section, text):
+    memory["used_card_ids"].extend(section.get("card_ids", []))
+    memory["used_novelty_groups"].extend(section.get("novelty_groups_used", []))
+
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+
+    if paragraphs:
+        memory["recent_openings"].append(paragraphs[0][:180])
+        memory["recent_endings"].append(paragraphs[-1][:180])
+
+    memory["recent_openings"] = memory["recent_openings"][-5:]
+    memory["recent_endings"] = memory["recent_endings"][-5:]
+
+    phrases = extract_key_phrases(text)
+    memory["used_phrases"].extend(phrases)
+    memory["used_phrases"] = list(dict.fromkeys(memory["used_phrases"]))[-60:]
+
+    questions = re.findall(r"[^.?!]*\?", text)
+    memory["used_questions"].extend([q.strip() for q in questions])
+    memory["used_questions"] = memory["used_questions"][-20:]
+
+    return memory
+
 
 # =========================
 # RESUME LOGIC (NEW)
 # =========================
-def get_resume_position(script_path: Path, outline: dict):
-    if not script_path.exists():
-        return 0, 0
 
-    text = script_path.read_text(encoding="utf-8")
-    if not text.strip():
-        return 0, 0
-
-    completed = []
-    for line in text.splitlines():
-        if line.startswith("// "):
-            completed.append(line.replace("// ", "").strip())
-
-    if not completed:
-        return 0, 0
-
-    flat = []
-    for ch_title, subs in outline.items():
-        for sub in subs:
-            flat.append((ch_title, sub))
-
-    last_done = completed[-1]
-
-    for i, (_, sub) in enumerate(flat):
-        if sub == last_done:
-            next_i = i + 1
-            count = 0
-            for ch_idx, (_, subs) in enumerate(outline.items()):
-                for sub_idx, _ in enumerate(subs):
-                    if count == next_i:
-                        return ch_idx, sub_idx
-                    count += 1
-
-    return 0, 0
 
 def fetch_transcript_supadata(video_url: str) -> str:
     try:
@@ -415,7 +429,7 @@ print(f"🎥 Title: {VIDEO_TITLE}")
 
 transcript_path = REF_DIR / "transcript_raw.txt"
 notes_path = REF_DIR / "knowledge_notes.txt"
-outline_path = PLAN_DIR / "outline.json"
+
 script_path = BASE_DIR / "script.txt"
 
 log_path = BASE_DIR / "script.log"
@@ -507,8 +521,13 @@ else:
 # =========================
 
 if file_has_content(notes_path, min_bytes=300):
-    print("⏭ Knowledge notes already exist — skipping notes generation")
+    print("⏭ Story cards already exist — skipping card generation")
     knowledge_notes = read_text(notes_path)
+
+    try:
+        story_cards = json.loads(knowledge_notes)
+    except Exception:
+        raise RuntimeError("Existing knowledge_notes.txt is not valid JSON story cards. Delete it and rerun.")
 
 else:
     chunks = list(chunk_text(raw_text, TRANSCRIPT_CHUNK_WORDS))
@@ -519,265 +538,570 @@ else:
         print(f"🧠 Notes {i}/{len(sampled)}")
 
         prompt = f"""
-You are extracting research notes for an investigative YouTube script.
+You are preparing material for a long-form YouTube documentary script.
 
-Extract detailed research notes for a long-form investigative YouTube documentary.
-These notes will be used to generate a 50-minute script, so they must be rich and expanded.
+Extract ATOMIC STORY CARDS from the source text.
 
-FORMAT:
-- Prefix each bullet with one of these labels:
-  FACT:
-  MAINSTREAM:
-  ANOMALY:
-  OBJECTION:
-  QUESTION:
+An atomic story card is ONE unique story element. It can be:
+- a fact
+- a document
+- an event
+- a contradiction
+- a mainstream explanation
+- a skeptical objection
+- a visual scene
+- a consequence
+- a turning point
+- a mystery question
+- a character or institution
+- a key quote or phrase
+- a final implication
 
-DEFINITIONS:
-FACT: Verifiable data (names, dates, places, excavations, texts)
-MAINSTREAM: Accepted academic explanation
-ANOMALY: Something that contradicts or strains the mainstream view
-OBJECTION: Skeptical counter-argument or limitation
-QUESTION: What remains unexplained or unresolved
+Return VALID JSON only.
 
-RULES:
-- Each note must be 2–4 sentences.
-- Do NOT write short bullets.
-- Expand the meaning and narrative importance of each point.
-- Keep facts separate from interpretation.
-- Do NOT invent information.
-- Preserve names, dates, places, numbers, and unusual wording.
-- If evidence is weak or unclear, say that clearly.
-- Include enough detail for a long-form documentary script.
-- Avoid generic filler.
+Each card must have:
+- id: short snake_case id
+- card_type: one of ["fact", "context", "claim", "contradiction", "objection", "turning_point", "consequence", "visual", "question", "ending"]
+- content: the specific idea in one or two sentences
+- narrative_value: why this matters to the story
+- keywords: 3-8 important keywords
+- novelty_group: a short label for duplicate detection
+- strength: 1-5, where 5 is strongest
+- uncertainty: one of ["documented", "claimed", "interpreted", "speculative"]
+- can_repeat: false unless it is core context
+- best_position: one of ["opening", "early", "middle", "late", "ending"]
 
-TEXT:
+Rules:
+- Do not create multiple cards for the same idea.
+- If two ideas are similar, put them under the same novelty_group.
+- Do not create generic filler.
+- Do not create repeated questions.
+- Keep every card concrete and useful for narration.
+- Separate evidence from interpretation.
+- Do not invent new information.
+- Return JSON array only. No markdown.
+
+SOURCE TEXT:
 {chunk}
 """.strip()
 
 
         out = ollama_generate(prompt, temperature=0.1)
-        notes.append(out)
+
+        try:
+            cards = json.loads(extract_json_array(out))
+            notes.extend(cards)
+        except Exception as e:
+            print(f"⚠️ Card extraction failed on chunk {i}: {e}")
+
+        
         time.sleep(COMPRESS_SLEEP)
 
-    knowledge_notes = "\n".join(notes).strip()
+    story_cards = merge_duplicate_cards(notes)
+    knowledge_notes = json.dumps(story_cards, indent=2)
     notes_path.write_text(knowledge_notes, encoding="utf-8")
     print("✅ Knowledge notes saved")
 
 
 # =========================
-# NEW: GENERATE INTRO BASED ON NOTES USING TEMPLATE (APPEND ONLY)
 # =========================
-def create_intro(title: str, notes: str) -> str:
-    intro_template = (
-        "Hey everyone, welcome back to Try Not To Sleep — I’m your host, Ethan Brooks, "
-        "and as always, we’re here with another calm, slightly boring story from history to help you unwind. "
-        "Tonight, we will be talking about the story of TITLE_PLACEHOLDER. "
-        "Alright, get comfortable… and let’s see how far you make it before you fall asleep."
-    )
+# STEP 5: STORY SPINE
+# =========================
 
-    messages = [
-        {"role": "system", "content": SYSTEM_VOICE},
-        {"role": "user", "content": f"""
-Rewrite this into a natural YouTube intro using the template provided.
+story_spine_path = PLAN_DIR / "story_spine.json"
 
-Template:
-{intro_template}
 
-Video title:
-{title}
+def safe_text(value, max_len=90):
+    value = str(value or "").strip()
+    value = re.sub(r"[\n\r\t|]+", " ", value)
+    value = re.sub(r"\s+", " ", value)
+    return value[:max_len].strip()
 
-Factual notes:
-{notes}
 
-Rules:
-- Keep same meaning and flow
-- Replace TITLE_PLACEHOLDER with a natural rephrase of the title
-- No promotions, no CTAs, no channel ads
-- No ambience, no commands
-- Be creative
-- Return one paragraph only
-"""}
+def generate_story_spine(story_cards, section_count, max_retries=5):
+    """
+    Deterministic story spine builder.
+    No Ollama. No JSON generation. No pipe parsing.
+    Uses story card metadata to create a non-repeating section plan.
+    """
+
+    function_flow = [
+        "cold_open",
+        "setup",
+        "context",
+        "normal_explanation",
+        "first_contradiction",
+        "evidence_reveal",
+        "pattern_expansion",
+        "technical_breakdown",
+        "skeptical_challenge",
+        "turning_point",
+        "consequence",
+        "moral_reframe",
+        "final_interpretation",
+        "haunting_close"
     ]
 
-    resp = safe_chat(messages, temperature=0.6)
-    intro = resp.choices[0].message.content.strip()
-    return intro
+    if section_count <= len(function_flow):
+        selected_functions = function_flow[:section_count]
+        selected_functions[-1] = "haunting_close"
+    else:
+        selected_functions = function_flow[:]
+        while len(selected_functions) < section_count:
+            selected_functions.insert(-3, "evidence_reveal")
 
-# =========================
-# STEP 5: OUTLINE
-# =========================
-if outline_path.exists():
-    outline = json.loads(outline_path.read_text(encoding="utf-8"))
-    outline = normalize_outline(outline)
+    def card_score(card):
+        strength = int(card.get("strength", 3) or 3)
+        pos = str(card.get("best_position", "")).lower()
 
+        pos_bonus = {
+            "opening": 3,
+            "early": 2,
+            "middle": 1,
+            "late": 2,
+            "ending": 3
+        }.get(pos, 0)
+
+        return strength + pos_bonus
+
+    cards = sorted(story_cards, key=card_score, reverse=True)
+
+    def cards_for_position(position_name):
+        position_name = position_name.lower()
+        exact = [c for c in cards if str(c.get("best_position", "")).lower() == position_name]
+        return exact if exact else cards
+
+    used_ids = set()
+    used_groups = set()
+    sections = []
+
+    for idx in range(section_count):
+        section_number = idx + 1
+        story_function = selected_functions[idx]
+
+        if story_function in {"cold_open", "setup"}:
+            pool = cards_for_position("opening") + cards_for_position("early")
+        elif story_function in {"moral_reframe", "final_interpretation", "haunting_close"}:
+            pool = cards_for_position("ending") + cards_for_position("late")
+        elif story_function in {"turning_point", "consequence"}:
+            pool = cards_for_position("late") + cards_for_position("middle")
+        else:
+            pool = cards_for_position("middle") + cards_for_position("early") + cards
+
+        chosen = []
+
+        for card in pool:
+            cid = card.get("id", "")
+            group = card.get("novelty_group", cid)
+
+            if not cid:
+                continue
+
+            if cid in used_ids:
+                continue
+
+            if group in used_groups and len(chosen) == 0:
+                continue
+
+            chosen.append(card)
+
+            if len(chosen) >= 2:
+                break
+
+        if not chosen:
+            for card in cards:
+                cid = card.get("id", "")
+                if cid and cid not in used_ids:
+                    chosen.append(card)
+                    break
+
+        if not chosen and cards:
+            chosen.append(cards[idx % len(cards)])
+
+        for card in chosen:
+            used_ids.add(card.get("id", ""))
+            used_groups.add(card.get("novelty_group", card.get("id", "")))
+
+        card_ids = [safe_text(c.get("id", ""), 80) for c in chosen]
+        novelty_groups = [safe_text(c.get("novelty_group", c.get("id", "")), 80) for c in chosen]
+
+        main_content = safe_text(chosen[0].get("content", "new evidence") if chosen else "new evidence", 120)
+        main_group = safe_text(novelty_groups[0] if novelty_groups else "new idea", 80)
+
+        title_map = {
+            "cold_open": "The First Strange Detail",
+            "setup": "The Normal Explanation",
+            "context": "The World Around the Claim",
+            "normal_explanation": "The Explanation That Almost Works",
+            "first_contradiction": "The Detail That Breaks the Pattern",
+            "evidence_reveal": "The Next Piece of Evidence",
+            "pattern_expansion": "The Pattern Gets Wider",
+            "technical_breakdown": "The Numbers and the Logistics",
+            "skeptical_challenge": "The Strongest Objection",
+            "turning_point": "The Moment the Story Changes",
+            "consequence": "What the Change Left Behind",
+            "moral_reframe": "What Inhuman Really Means",
+            "final_interpretation": "The Final Reading",
+            "haunting_close": "The Door That Stays Closed"
+        }
+
+        title = title_map.get(story_function, "The Next Clue")
+
+        section = {
+            "section_number": section_number,
+            "title": title,
+            "story_function": story_function,
+            "card_ids": card_ids,
+            "novelty_groups_used": novelty_groups,
+            "emotional_beat": {
+                "cold_open": "curiosity",
+                "setup": "orientation",
+                "context": "grounding",
+                "normal_explanation": "reasonable doubt",
+                "first_contradiction": "unease",
+                "evidence_reveal": "discovery",
+                "pattern_expansion": "escalation",
+                "technical_breakdown": "precision",
+                "skeptical_challenge": "credibility",
+                "turning_point": "shift",
+                "consequence": "weight",
+                "moral_reframe": "reflection",
+                "final_interpretation": "quiet realization",
+                "haunting_close": "unresolved silence"
+            }.get(story_function, "curiosity"),
+            "viewer_question_before": f"What does {main_group} change?",
+            "viewer_question_after": f"Where does {main_group} lead next?",
+            "forbidden_repeats": list(used_groups)[-6:],
+            "required_new_information": main_content
+        }
+
+        sections.append(section)
+
+    return sections
+
+
+
+
+
+if story_spine_path.exists() and story_spine_path.stat().st_size > 100:
     try:
-        validate_outline(outline)
-        print("✅ Existing outline is valid")
+        story_spine = json.loads(story_spine_path.read_text(encoding="utf-8"))
+        print("✅ Existing story spine loaded")
     except Exception as e:
-        print(f"⚠️ Existing outline invalid: {e}")
-        print("♻️ Regenerating outline...")
-        outline = generate_valid_outline(knowledge_notes)
-        outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
-        print("✅ New valid outline saved")
+        print(f"⚠️ Existing story spine is invalid: {e}")
+        story_spine_path.unlink()
+        story_spine = None
 else:
-    outline = generate_valid_outline(knowledge_notes)
-    outline_path.write_text(json.dumps(outline, indent=2), encoding="utf-8")
-    print("✅ Valid outline saved")
+    story_spine = None
 
+
+if story_spine is None:
+    SECTION_COUNT = choose_section_count(story_cards, TARGET_MINUTES)
+    print(f"📌 Chosen section count: {SECTION_COUNT}")
+
+    story_spine = generate_story_spine(story_cards, SECTION_COUNT)
+
+    story_spine_path.write_text(
+        json.dumps(story_spine, indent=2),
+        encoding="utf-8"
+    )
+
+    print("✅ Story spine saved")
 # =========================
 # STEP 6: WORD BUDGET
 # =========================
 TOTAL_WORDS = TARGET_MINUTES * WPM
-SUBCOUNT = sum(len(v) for v in outline.values())
+SECTION_COUNT = len(story_spine)
 
-expected_subcount = CHAPTER_COUNT * MIN_SUBS_PER_CHAPTER
-if SUBCOUNT != expected_subcount:
-    raise RuntimeError(
-        f"Outline mismatch: expected {expected_subcount} total subchapters, got {SUBCOUNT}"
-    )
-
-WORDS_PER_SUB = TOTAL_WORDS // SUBCOUNT
-
-# Allow long-form narration
-WORDS_PER_SUB = TOTAL_WORDS // SUBCOUNT
-WORDS_PER_SUB = max(220, min(WORDS_PER_SUB, 320))
+WORDS_PER_SECTION = TOTAL_WORDS // SECTION_COUNT
+WORDS_PER_SECTION = max(320, min(WORDS_PER_SECTION, 520))
 
 print(f"\n📊 Target words: {TOTAL_WORDS}")
-print(f"📊 Subchapters: {SUBCOUNT}")
-print(f"📊 Words per subchapter: ~{WORDS_PER_SUB}")
-
-# =========================
-# STEP 7: WRITE SCRIPT (RESUMABLE)
-# =========================
-resume_ch, resume_sub = get_resume_position(script_path, outline)
-log(f"RESUME → Chapter {resume_ch + 1}, Subchapter {resume_sub + 1}")
+print(f"📊 Sections: {SECTION_COUNT}")
+print(f"📊 Words per section: ~{WORDS_PER_SECTION}")
 
 
 WHYFILES_PRIMER = """
-Cadence reference (do NOT copy wording, only pacing and tension):
+Cadence reference. Do not copy wording, only pacing and tension.
 
-Start with a familiar idea, something people already believe.
-
-Then introduce a small detail that feels off.
-Not dramatic—just enough to create doubt.
-
-Let the explanation unfold naturally, as if you're discovering it in real time.
-
-Shift perspective. Suggest there might be another way to interpret what’s happening.
-
-Acknowledge that not everyone agrees, and briefly show why.
-
-But don’t resolve everything.
-Leave a gap, something that still feels unanswered.
-
-End by pointing toward a question that hasn’t been fully explained.
+Start with a familiar idea.
+Then introduce a detail that feels slightly off.
+Let the explanation unfold naturally.
+Acknowledge uncertainty when needed.
+Do not resolve every mystery too quickly.
+End sections with variety: sometimes a question, sometimes a quiet reveal, sometimes a transition.
 """.strip()
 
 messages = [
     {"role": "system", "content": SYSTEM_VOICE},
     {"role": "system", "content": RETENTION_STYLE},
     {"role": "system", "content": WHYFILES_PRIMER},
-    {"role": "user", "content": "Background notes (reference only):\n" + knowledge_notes},
+    {"role": "user", "content": "Story cards reference:\n" + json.dumps(story_cards, indent=2)},
 ]
 
+def get_completed_sections(script_path: Path):
+    """
+    Finds completed sections in script.txt.
 
-last_section_text = ""
+    Looks for:
+    // SECTION 1: Title
+    // SECTION 2: Title
+    """
+    if not script_path.exists():
+        return set()
+
+    text = script_path.read_text(encoding="utf-8", errors="ignore")
+    completed = set()
+
+    for line in text.splitlines():
+        line = line.strip()
+
+        if line.startswith("// SECTION "):
+            try:
+                section_num = int(
+                    line.replace("// SECTION ", "").split(":")[0].strip()
+                )
+                completed.add(section_num)
+            except Exception:
+                continue
+
+    return completed
+
+
+def load_existing_sections(script_path: Path):
+    """
+    Loads already-written section bodies from script.txt.
+
+    Returns:
+    {
+        1: "section text...",
+        2: "section text..."
+    }
+    """
+    if not script_path.exists():
+        return {}
+
+    text = script_path.read_text(encoding="utf-8", errors="ignore")
+
+    pattern = r"// SECTION\s+(\d+):[^\n]*\n\n(.*?)(?=\n\n// SECTION\s+\d+:|\Z)"
+    matches = re.findall(pattern, text, flags=re.S)
+
+    sections = {}
+
+    for num, body in matches:
+        sections[int(num)] = body.strip()
+
+    return sections
+# =========================
+# STEP 7: WRITE SCRIPT (RESUMABLE)
+# =========================
+
+completed_sections = get_completed_sections(script_path)
+existing_sections = load_existing_sections(script_path)
+
+log(f"RESUME → completed sections: {sorted(completed_sections)}")
+
+used_memory = {
+    "used_card_ids": [],
+    "used_novelty_groups": [],
+    "used_phrases": [],
+    "used_objections": [],
+    "used_questions": [],
+    "recent_openings": [],
+    "recent_endings": []
+}
+
+previous_sections = []
+
+# Rebuild memory from already-written sections
+for section in story_spine:
+    section_number = int(section["section_number"])
+
+    if section_number in existing_sections:
+        old_text = existing_sections[section_number]
+        previous_sections.append(old_text)
+        used_memory = update_memory(used_memory, section, old_text)
+
+# =========================
+# STEP 7: WRITE SCRIPT WITH STORY MEMORY
+# =========================
+
+
+def get_cards_for_section(section, story_cards):
+    ids = set(section.get("card_ids", []))
+    return [c for c in story_cards if c.get("id") in ids]
+
+
+def build_section_prompt(section, assigned_cards, used_memory, words_per_section, bridge, ending_rule):
+    return f"""
+Write the next section of a long-form investigative YouTube narration.
+
+SECTION PLAN:
+{json.dumps(section, indent=2)}
+
+ASSIGNED STORY CARDS:
+{json.dumps(assigned_cards, indent=2)}
+
+PREVIOUS ENDING:
+{bridge}
+
+USED MEMORY:
+{json.dumps(used_memory, indent=2)}
+
+ENDING RULE:
+{ending_rule}
+
+HARD RULES:
+- Write narration only.
+- No headings.
+- Do not restart the story.
+- Assume the viewer remembers previous sections.
+- Use only the assigned story cards.
+- Mention old ideas only in one short sentence if needed for continuity.
+- This section must add the required_new_information from the section plan.
+- Do not repeat used phrases, used objections, or used question endings.
+- Do not use the same opening style as the previous section.
+- Do not end with a question if the ending rule forbids it.
+- Do not force skepticism unless this section is a skeptical_challenge.
+- Do not use generic mystery filler like:
+  "something does not sit right",
+  "the records do not add up",
+  "what were they hiding",
+  "the silence is louder than the evidence",
+  unless those exact ideas are assigned to this section.
+- Each paragraph must either reveal, clarify, complicate, transition, or reflect.
+- If you are tempted to repeat an older point, move forward instead.
+- Do not keep repeating the core premise after it has already been established.
+- If the main mystery was already explained earlier, focus on the new implication of this section.
+- Frame extraordinary or uncertain claims carefully using phrases like “according to the claim,” “the source suggests,” “if this interpretation is accurate,” “some researchers argue,” or “the story says.”
+- Do not present speculative claims as confirmed fact unless the assigned story card marks them as documented.
+- Each section must introduce a new angle, consequence, contradiction, source, character, or question.
+
+STYLE:
+- Calm investigative narrator.
+- Simple spoken language.
+- Sleep-friendly pacing.
+- Mysterious but not overly dramatic.
+- Not academic.
+- Not repetitive.
+- Short paragraphs.
+- Avoid too many rhetorical questions.
+
+TARGET:
+- Around {words_per_section} words.
+
+Return only narration.
+""".strip()
+
+
+def rewrite_repetitive_section(text, section, assigned_cards, used_memory, score):
+    rewrite_prompt = f"""
+Rewrite this section because it is too similar to earlier narration.
+
+Similarity score: {score}
+
+SECTION PLAN:
+{json.dumps(section, indent=2)}
+
+ASSIGNED STORY CARDS:
+{json.dumps(assigned_cards, indent=2)}
+
+CURRENT DRAFT:
+{text}
+
+USED MEMORY:
+{json.dumps(used_memory, indent=2)}
+
+Rewrite rules:
+- Keep the same section purpose.
+- Use assigned cards only.
+- Add a new angle, scene, explanation, or transition.
+- Remove repeated wording and repeated argument structure.
+- Do not repeat the same objection.
+- Do not end with a question if recent endings already used questions.
+- Make the section feel like forward movement.
+- Return only rewritten narration.
+""".strip()
+
+    resp = safe_chat(messages + [{"role": "user", "content": rewrite_prompt}], temperature=0.55)
+    return hard_cleanup(resp.choices[0].message.content)
+
+
 
 mode = "a" if script_path.exists() else "w"
+
 with script_path.open(mode, encoding="utf-8") as f:
     if mode == "w":
         f.write(
-            "Hey everyone, welcome back to Try Not To Sleep — I’m your host, Ethan Brooks,\n"
-            "and as always, we’re here with another calm, slightly boring story from history\n"
+            "Hey everyone, welcome back to Try Not To Sleep — I’m your host, Ethan Brooks, "
+            "and as always, we’re here with another calm, slightly boring story from history "
             "to help you unwind.\n\n"
             f"Tonight, we will be talking about the story of {VIDEO_TITLE}.\n\n"
             "Alright, get comfortable… and let’s see how far you make it before you fall asleep.\n\n"
         )
 
-    for ch_idx, (chapter, subs) in enumerate(outline.items()):
-        if ch_idx < resume_ch:
+    for section in story_spine:
+        section_number = int(section["section_number"])
+
+        if section_number in completed_sections:
+            log(f"SKIP → Section {section_number} already completed")
             continue
 
-        f.write(f"# {chapter}\n\n")
-        log(f"START CHAPTER → {chapter}")
+        assigned_cards = get_cards_for_section(section, story_cards)
 
-        for sub_idx, sub in enumerate(subs):
-            if ch_idx == resume_ch and sub_idx < resume_sub:
-                continue
+        if not assigned_cards:
+            log(f"WARNING → No assigned cards for section {section_number}")
 
-            bridge = extract_last_sentences(last_section_text, BRIDGE_SENTENCES)
+        bridge = extract_last_sentences(previous_sections[-1], 2) if previous_sections else ""
+        ending_rule = get_ending_rule(used_memory)
 
-            is_first_section = (ch_idx == 0 and sub_idx == 0)
+        prompt = build_section_prompt(
+            section=section,
+            assigned_cards=assigned_cards,
+            used_memory=used_memory,
+            words_per_section=WORDS_PER_SECTION,
+            bridge=bridge,
+            ending_rule=ending_rule
+        )
 
-            prompt = f"""
-            Continue smoothly from the previous ending:
-            "{bridge}"
+        log(f"GENERATING → Section {section_number}: {section['title']}")
 
-            Write the next section titled "{sub}".
+        try:
+            resp = safe_chat(messages + [{"role": "user", "content": prompt}], temperature=0.45)
+            text = hard_cleanup(resp.choices[0].message.content)
 
-            GLOBAL RULES:
-            - Return narration only (no headings).
-            - Short paragraphs (2–4 sentences).
-            - Add 3–6 one-sentence punch lines separated as their own paragraphs.
-            - Use turn-words frequently: but, except, however, so, then, now.
-            - No “In this video” / no CTAs / no sponsor talk.
-            - Do not say structural labels out loud. 
-            - Never write phrases like: "the anomaly", "reality check", "mainstream explanation", "credibility anchor", "new question". 
-            - Apply the structure silently and naturally. 
-            - The narration should sound like a real documentary script, not a framework explanation.
-            - Avoid repeating the same sentence openings across sections.
-            - Do not reuse phrases like "here’s the thing", "that raises a question", or similar patterns repeatedly.
-            - Vary phrasing and transitions naturally.
+            word_count = len(text.split())
+            log(f"DONE → Section {section_number} | words={word_count}")
 
-            OPENING:
-            - If this is the first section: start with a cold open in the first 2–4 lines.
-            - Otherwise: start with a mini-hook (1–2 lines) that creates curiosity.
+            if word_count < MIN_SECTION_WORDS:
+                raise RuntimeError(f"Section too short: {section_number}")
 
-            STORY FLOW (must happen naturally at least once):
-            - Briefly present the accepted explanation
-            - Introduce a contradiction or strange detail
-            - Offer an alternative interpretation
-            - Ground it with a specific fact, date, place, or expert
-            - End on an unresolved thought that leads forward
-            - Do not announce these steps explicitly
+            is_repetitive, score = repetition_gate(text, previous_sections)
 
-            SKEPTICISM (required):
-            - Near the end, naturally introduce the strongest objection or skeptical counterpoint.
-            - Respond to it in 1–2 sentences.
-            - Do not label it or announce it.
+            if is_repetitive:
+                log(f"REWRITE → Section {section_number} repetition score={score:.2f}")
+                text = rewrite_repetitive_section(
+                    text=text,
+                    section=section,
+                    assigned_cards=assigned_cards,
+                    used_memory=used_memory,
+                    score=score
+                )
 
-            ENDING:
-            - End with 1–2 lines that tease the next section with an unresolved question.
+        except Exception as e:
+            log(f"CRASH → Section {section_number} | ERROR: {str(e)}")
+            raise
 
-            TARGET:
-            - ~{WORDS_PER_SUB} words.
+        f.write(f"// SECTION {section_number}: {section['title']}\n\n{text}\n\n")
+        f.flush()
 
-            Return only narration text.
-            """.strip()
+        previous_sections.append(text)
+        used_memory = update_memory(used_memory, section, text)
 
-            log(f"GENERATING → {chapter} | {sub}")
-            try:
-                resp = safe_chat(messages + [{"role": "user", "content": prompt}], temperature=0.45)
-                text = hard_cleanup(resp.choices[0].message.content)
+        size = script_path.stat().st_size
+        log(f"FILE SIZE → {size} bytes")
 
-                word_count = len(text.split())
-                log(f"DONE → {sub} | words={word_count}")
-
-                if word_count < MIN_SECTION_WORDS:
-                    log(f"ERROR → Section too short: {sub} ({word_count} words)")
-                    raise RuntimeError(f"Section too short: {sub}")
-
-            except Exception as e:
-                log(f"CRASH → {chapter} | {sub} | ERROR: {str(e)}")
-                raise
-
-            f.write(f"// {sub}\n\n{text}\n\n")
-            f.flush()
-            size = script_path.stat().st_size
-            log(f"FILE SIZE → {size} bytes")
-            messages.append({"role": "assistant", "content": text})
-            last_section_text = text
-            time.sleep(WRITE_SLEEP)
+        time.sleep(WRITE_SLEEP)
 
 print("\n🎉 DONE")
 log("SCRIPT COMPLETE")

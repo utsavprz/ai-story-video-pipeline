@@ -10,6 +10,15 @@ from pathlib import Path
 # ⚙️ CONFIG
 # ===============================
 
+NEGATIVE_PROMPT = (
+    "cartoon, anime, illustration, painterly, fantasy art, concept art, video game art, "
+    "plastic skin, overly smooth face, unrealistic costume, fantasy armor, golden armor, "
+    "dragon, demon, monster, random creature, shadow beast, magical glow, glowing portal, "
+    "purple fantasy sky, ritual circle, superhero pose, sci fi armor, readable text, "
+    "letters, words, captions, subtitles, signage, labels, watermark, logo, bad hands, "
+    "extra fingers, deformed face"
+)
+
 VIDEO_TITLE = os.environ["VIDEO_TITLE"]
 VIDEO_SLUG  = os.environ["VIDEO_SLUG"]
 VIDEO_DIR   = Path(os.environ["VIDEO_DIR"])
@@ -223,7 +232,7 @@ def main():
         prompt_ids = []
 
         for prompt_text in batch:
-            wf = inject_prompt(base_workflow, prompt_text)
+            wf = inject_prompt(base_workflow, prompt_text, NEGATIVE_PROMPT)
             pid = queue_workflow(wf)
             prompt_ids.append(pid)
 
@@ -250,7 +259,7 @@ def main():
                 continue
             print(f"🚀 Generating thumbnail {image_counter}/5")
             wf = load_workflow()
-            injected = inject_prompt(wf, prompt)
+            injected = inject_prompt(wf, prompt, NEGATIVE_PROMPT)
             pid = queue_workflow(injected)
             result = wait_for_result(pid)
             count = save_images(result, image_counter)
